@@ -15,7 +15,7 @@ import ru.myitschool.work.domain.auth.CheckAndSaveAuthCodeUseCase
 
 class AuthViewModel : ViewModel() {
     private val checkAndSaveAuthCodeUseCase by lazy { CheckAndSaveAuthCodeUseCase(AuthRepository) }
-    private val _uiState = MutableStateFlow<AuthState>(AuthState.Data)
+    private val _uiState = MutableStateFlow<AuthState>(AuthState.Data())
     val uiState: StateFlow<AuthState> = _uiState.asStateFlow()
 
     private val _actionFlow: MutableSharedFlow<Unit> = MutableSharedFlow()
@@ -25,19 +25,24 @@ class AuthViewModel : ViewModel() {
         when (intent) {
             is AuthIntent.Send -> {
                 viewModelScope.launch(Dispatchers.Default) {
+                    val code = (uiState.value as? AuthState.Data)?.code ?: return@launch
                     _uiState.update { AuthState.Loading }
-                    checkAndSaveAuthCodeUseCase.invoke("9999").fold(
+                    checkAndSaveAuthCodeUseCase.invoke(code).fold(
                         onSuccess = {
                             _actionFlow.emit(Unit)
                         },
                         onFailure = { error ->
-                            error.printStackTrace()
                             _actionFlow.emit(Unit)
                         }
                     )
                 }
             }
-            is AuthIntent.TextInput -> Unit
+
+            is AuthIntent.TextInput -> {
+                _uiState.update { state ->
+                    (state as? AuthState.Data)?.copy(code = intent.text, error = null) ?: AuthState.Data(code = intent.text)
+                }
+            }
         }
     }
 }

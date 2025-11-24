@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -73,37 +74,24 @@ private fun Content(
     state: AuthState.Data
 ) {
     var inputText by remember { mutableStateOf("") }
-
     Spacer(modifier = Modifier.size(16.dp))
-
     TextField(
-        modifier = Modifier
-            .testTag(TestIds.Auth.CODE_INPUT)
-            .fillMaxWidth(),
+        modifier = Modifier.testTag(TestIds.Auth.CODE_INPUT).fillMaxWidth(),
         value = inputText,
         onValueChange = {
             inputText = it
             viewModel.onIntent(AuthIntent.TextInput(it))
         },
-        placeholder = { Text("Код") },
         label = { Text(stringResource(R.string.auth_label)) }
     )
     Spacer(modifier = Modifier.size(16.dp))
-    val isButtonEnabled = inputText.isNotEmpty() &&
-            inputText.length == 4 &&
-            inputText.all { it.isLetterOrDigit() }
-
-
     Button(
-        modifier = Modifier
-            .testTag(TestIds.Auth.SIGN_BUTTON)
-            .fillMaxWidth(),
+        modifier = Modifier.testTag(TestIds.Auth.SIGN_BUTTON).fillMaxWidth(),
         onClick = {
             viewModel.onIntent(AuthIntent.Send(inputText))
         },
-        enabled = isButtonEnabled
+        enabled = true
     ) {
         Text(stringResource(R.string.auth_sign_in))
-
     }
 }
