@@ -93,6 +93,7 @@ private fun Content(
             inputText.length == 4 &&
             inputText.all { it.isLetterOrDigit() }
 
+
     Button(
         modifier = Modifier
             .testTag(TestIds.Auth.SIGN_BUTTON)
