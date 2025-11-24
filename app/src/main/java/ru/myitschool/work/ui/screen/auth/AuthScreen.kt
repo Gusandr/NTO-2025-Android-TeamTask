@@ -103,7 +103,5 @@ private fun Content(
         enabled = isButtonEnabled
     ) {
         Text(stringResource(R.string.auth_sign_in))
-
-
     }
 }
