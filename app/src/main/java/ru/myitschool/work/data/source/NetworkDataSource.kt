@@ -1,16 +1,24 @@
 package ru.myitschool.work.data.source
 
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import ru.myitschool.work.core.Constants
+import ru.myitschool.work.data.dto.BookRequest
+import ru.myitschool.work.data.dto.UserInfoResponse
+import ru.myitschool.work.data.dto.PlaceDto
 
 object NetworkDataSource {
     private val client by lazy {
@@ -20,7 +28,7 @@ object NetworkDataSource {
                     Json {
                         isLenient = true
                         ignoreUnknownKeys = true
-                        explicitNulls = true
+                        explicitNulls = false
                         encodeDefaults = true
                     }
                 )
@@ -29,11 +37,53 @@ object NetworkDataSource {
     }
 
     suspend fun checkAuth(code: String): Result<Boolean> = withContext(Dispatchers.IO) {
-        return@withContext runCatching {
+        runCatching {
             val response = client.get(getUrl(code, Constants.AUTH_URL))
             when (response.status) {
                 HttpStatusCode.OK -> true
-                else -> error(response.bodyAsText())
+                HttpStatusCode.Unauthorized -> false
+                else -> error("Auth error: ${response.status}")
+            }
+        }
+    }
+
+    suspend fun getUserInfo(code: String): Result<UserInfoResponse> = withContext(Dispatchers.IO) {
+        runCatching {
+            val response = client.get(getUrl(code, Constants.INFO_URL))
+
+            if (response.status == HttpStatusCode.OK) {
+                response.body<UserInfoResponse>()
+            } else {
+                error("Get info error: ${response.status}")
+            }
+        }
+    }
+
+    suspend fun getAvailablePlaces(code: String): Result<Map<String, List<PlaceDto>>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val response = client.get(getUrl(code, Constants.BOOKING_URL))
+                if (response.status == HttpStatusCode.OK) {
+                    response.body<Map<String, List<PlaceDto>>>()
+                } else {
+                    error("Get places error: ${response.status}")
+                }
+            }
+        }
+
+    suspend fun bookPlace(code: String, date: String, placeId: Int): Result<Unit> = withContext(
+        Dispatchers.IO
+    ) {
+        runCatching {
+            val response = client.post(getUrl(code, Constants.BOOK_URL)) {
+                contentType(ContentType.Application.Json)
+                setBody(BookRequest(date, placeId))
+            }
+
+            when (response.status) {
+                HttpStatusCode.Created, HttpStatusCode.OK -> Unit
+                HttpStatusCode.Conflict -> error("Place is already booked")
+                else -> error("Booking error: ${response.status} ${response.bodyAsText()}")
             }
         }
     }

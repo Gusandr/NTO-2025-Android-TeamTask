@@ -10,7 +10,15 @@ object AuthRepository {
         return NetworkDataSource.checkAuth(text).onSuccess { success ->
             if (success) {
                 codeCache = text
+                // TODO: DataStore
             }
         }
+    }
+
+    fun getCode(): String? = codeCache
+
+    fun clear() {
+        codeCache = null
+        // TODO: DataStore clear
     }
 }
