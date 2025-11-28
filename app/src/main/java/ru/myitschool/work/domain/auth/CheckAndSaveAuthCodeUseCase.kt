@@ -1,6 +1,6 @@
 package ru.myitschool.work.domain.auth
 
-import ru.myitschool.work.data.repo.AuthRepository
+import ru.myitschool.work.domain.repo.AuthRepository
 
 class CheckAndSaveAuthCodeUseCase(
     private val repository: AuthRepository

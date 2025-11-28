@@ -31,10 +31,11 @@ import androidx.navigation.NavController
 import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.ui.nav.MainScreenDestination
+import ru.myitschool.work.ui.screen.ViewModelFactory
 
 @Composable
 fun AuthScreen(
-    viewModel: AuthViewModel = viewModel(),
+    viewModel: AuthViewModel = viewModel(factory = ViewModelFactory.Factory),
     navController: NavController
 ) {
     val state by viewModel.uiState.collectAsState()

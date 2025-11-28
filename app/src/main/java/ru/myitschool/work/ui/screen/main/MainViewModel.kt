@@ -6,17 +6,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import ru.myitschool.work.data.dto.UserInfoResponse
-import ru.myitschool.work.data.repo.AuthRepository
-import ru.myitschool.work.data.source.NetworkDataSource
+import ru.myitschool.work.domain.repo.AuthRepository
+import ru.myitschool.work.domain.repo.WorkRepository
 
-sealed interface MainState {
-    data object Loading : MainState
-    data class Content(val info: UserInfoResponse) : MainState
-    data class Error(val message: String) : MainState
-}
-
-class MainViewModel : ViewModel() {
+class MainViewModel(
+    private val authRepository: AuthRepository,
+    private val workRepository: WorkRepository
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow<MainState>(MainState.Loading)
     val uiState: StateFlow<MainState> = _uiState.asStateFlow()
@@ -26,15 +22,14 @@ class MainViewModel : ViewModel() {
     }
 
     fun fetchInfo() {
-        val code = AuthRepository.getCode()
-        if (code == null) {
+        if (!authRepository.hasSession()) {
             _uiState.value = MainState.Error("Нет кода авторизации")
             return
         }
 
         viewModelScope.launch {
             _uiState.value = MainState.Loading
-            NetworkDataSource.getUserInfo(code)
+            workRepository.getUserInfo()
                 .onSuccess { info ->
                     _uiState.value = MainState.Content(info)
                 }
@@ -45,7 +40,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun logout() {
-        AuthRepository.clear()
+        authRepository.clear()
     }
 
 }

@@ -10,11 +10,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.myitschool.work.data.repo.AuthRepository
 import ru.myitschool.work.domain.auth.CheckAndSaveAuthCodeUseCase
+import ru.myitschool.work.domain.repo.AuthRepository
 
-class AuthViewModel : ViewModel() {
-    private val checkAndSaveAuthCodeUseCase by lazy { CheckAndSaveAuthCodeUseCase(AuthRepository) }
+class AuthViewModel(
+    authRepository: AuthRepository
+) : ViewModel() {
+    private val checkAndSaveAuthCodeUseCase by lazy { CheckAndSaveAuthCodeUseCase(authRepository) }
     private val _uiState = MutableStateFlow<AuthState>(AuthState.Data())
     val uiState: StateFlow<AuthState> = _uiState.asStateFlow()
 
@@ -31,7 +33,7 @@ class AuthViewModel : ViewModel() {
                         onSuccess = {
                             _actionFlow.emit(Unit)
                         },
-                        onFailure = { error ->
+                        onFailure = {
                             _actionFlow.emit(Unit)
                         }
                     )

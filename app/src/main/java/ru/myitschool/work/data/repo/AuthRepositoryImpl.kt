@@ -1,12 +1,13 @@
 package ru.myitschool.work.data.repo
 
 import ru.myitschool.work.data.source.NetworkDataSource
+import ru.myitschool.work.domain.repo.AuthRepository
 
-object AuthRepository {
+class AuthRepositoryImpl : AuthRepository {
 
     private var codeCache: String? = null
 
-    suspend fun checkAndSave(text: String): Result<Boolean> {
+    override suspend fun checkAndSave(text: String): Result<Boolean> {
         return NetworkDataSource.checkAuth(text).onSuccess { success ->
             if (success) {
                 codeCache = text
@@ -15,10 +16,12 @@ object AuthRepository {
         }
     }
 
-    fun getCode(): String? = codeCache
+    override fun getCode(): String? = codeCache
 
-    fun clear() {
+    override fun clear() {
         codeCache = null
         // TODO: DataStore clear
     }
+
+    override fun hasSession(): Boolean = codeCache != null
 }

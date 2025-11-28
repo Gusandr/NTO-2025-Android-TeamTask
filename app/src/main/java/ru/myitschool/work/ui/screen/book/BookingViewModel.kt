@@ -1,6 +1,5 @@
 package ru.myitschool.work.ui.screen.book
 
-import androidx.compose.runtime.currentRecomposeScope
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -8,29 +7,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.myitschool.work.data.dto.PlaceDto
-import ru.myitschool.work.data.repo.AuthRepository
-import ru.myitschool.work.data.source.NetworkDataSource
+import ru.myitschool.work.domain.repo.WorkRepository
 
-sealed interface BookingState {
-    data object Loading : BookingState
-    data class Content(
-        val dates: List<String>,
-        val placesByDate: Map<String, List<PlaceDto>>,
-        val selectedDate: String,
-        val currentPlaces: List<PlaceDto>,
-        val selectedPlaceId: Int? = null
-    ) : BookingState
-    data class Error(val message: String): BookingState
-}
-
-sealed interface BookingEvent {
-    data object NavigationBack : BookingEvent
-    data object SuccessBooking : BookingEvent
-}
-
-class BookingViewModel : ViewModel() {
+class BookingViewModel(
+    private val repository: WorkRepository
+) : ViewModel() {
     private val _uiState = MutableStateFlow<BookingState>(BookingState.Loading)
     val uiState: StateFlow<BookingState> = _uiState.asStateFlow()
 
@@ -41,12 +24,20 @@ class BookingViewModel : ViewModel() {
         loadData()
     }
 
-    fun loadData() {
-        val code = AuthRepository.getCode() ?: return
+    private inline fun updateContent(block: (BookingState.Content) -> BookingState.Content) {
+        _uiState.update { currState ->
+            if (currState is BookingState.Content) {
+                block(currState)
+            } else {
+                currState
+            }
+        }
+    }
 
+    fun loadData() {
         viewModelScope.launch {
             _uiState.value = BookingState.Loading
-            NetworkDataSource.getAvailablePlaces(code)
+            repository.getAvailablePlaces()
                 .onSuccess { map ->
                     val sortedDates = map.keys.sorted()
 
@@ -69,29 +60,28 @@ class BookingViewModel : ViewModel() {
     }
 
     fun onDateSelected(date: String) {
-        val currentState = _uiState.value as? BookingState.Content ?: return
-        if (currentState.selectedDate == date) return
-
-        _uiState.value = currentState.copy(
-            selectedDate = date,
-            currentPlaces = currentState.placesByDate[date] ?: emptyList(),
-            selectedPlaceId = null
-        )
+        updateContent { state ->
+            if (state.selectedDate == date) state
+            else state.copy(
+                selectedDate = date,
+                currentPlaces = state.placesByDate[date] ?: emptyList(),
+                selectedPlaceId = null
+            )
+        }
     }
 
     fun onPlaceSelected(placeId: Int) {
-        val currentState = _uiState.value as? BookingState.Content ?: return
-        _uiState.value = currentState.copy(selectedPlaceId = placeId)
+        updateContent { state ->
+            state.copy(selectedPlaceId = placeId)
+        }
     }
 
     fun onBookClicked() {
-        val currentState = _uiState.value as? BookingState.Content ?: return
-        val placeId = currentState.selectedPlaceId ?: return
-        val date = currentState.selectedDate
-        val code = AuthRepository.getCode() ?: return
+        val state = _uiState.value as? BookingState.Content ?: return
+        val placeId = state.selectedPlaceId ?: return
 
         viewModelScope.launch {
-            NetworkDataSource.bookPlace(code, date, placeId)
+            repository.bookPlace(state.selectedDate, placeId)
                 .onSuccess {
                     _events.emit(BookingEvent.SuccessBooking)
                 }
