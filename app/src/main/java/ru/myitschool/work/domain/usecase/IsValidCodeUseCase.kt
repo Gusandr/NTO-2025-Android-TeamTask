@@ -1,4 +1,4 @@
-package ru.myitschool.work.domain.auth
+package ru.myitschool.work.domain.usecase
 
 class IsValidCodeUseCase {
     operator fun invoke(code: String): Boolean {

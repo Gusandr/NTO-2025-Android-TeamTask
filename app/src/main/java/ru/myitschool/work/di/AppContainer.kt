@@ -1,13 +1,18 @@
 package ru.myitschool.work.di
 
+import android.content.Context
 import ru.myitschool.work.data.repo.AuthRepositoryImpl
 import ru.myitschool.work.data.repo.WorkRepositoryImpl
+import ru.myitschool.work.data.store.UserStore
 import ru.myitschool.work.domain.repo.AuthRepository
 import ru.myitschool.work.domain.repo.WorkRepository
 
-class AppContainer {
+class AppContainer(context: Context) {
+
+    private val userStore = UserStore(context)
+
     val authRepository: AuthRepository by lazy {
-        AuthRepositoryImpl()
+        AuthRepositoryImpl(userStore)
     }
 
     val workRepository: WorkRepository by lazy {

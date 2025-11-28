@@ -9,11 +9,6 @@ class App: Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer()
-        context = this
-    }
-
-    companion object {
-        lateinit var context: Context
+        container = AppContainer(this)
     }
 }
