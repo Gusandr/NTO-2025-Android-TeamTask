@@ -12,13 +12,11 @@ import kotlinx.coroutines.launch
 import ru.myitschool.work.domain.exception.NoInternetException
 import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.model.BookingSlots
-import ru.myitschool.work.domain.usecase.BookPlaceUseCase
-import ru.myitschool.work.domain.usecase.GetBookingSlotsUseCase
+import ru.myitschool.work.domain.repo.WorkRepository
 import java.time.format.DateTimeFormatter
 
 class BookingViewModel(
-    private val getBookingSlotsUseCase: GetBookingSlotsUseCase,
-    private val bookPlaceUseCase: BookPlaceUseCase
+    private val repository: WorkRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<BookingState>(BookingState.Loading)
     val uiState: StateFlow<BookingState> = _uiState.asStateFlow()
@@ -46,7 +44,7 @@ class BookingViewModel(
         viewModelScope.launch {
             _uiState.value = BookingState.Loading
 
-            getBookingSlotsUseCase()
+            repository.getBookingSlots()
                 .onSuccess { slots ->
                     _uiState.value = mapToState(slots)
                 }
@@ -79,7 +77,7 @@ class BookingViewModel(
         val realDate = state.dateMapping.getValue(state.selectedDate)
 
         viewModelScope.launch {
-            bookPlaceUseCase(realDate, placeId)
+            repository.bookPlace(realDate, placeId)
                 .onSuccess {
                     _events.send(BookingEvent.SuccessBooking)
                 }
@@ -118,7 +116,6 @@ class BookingViewModel(
             selectedPlaceId = null
         )
     }
-
     private fun sendEvent(event: BookingEvent) {
         viewModelScope.launch { _events.send(event) }
     }

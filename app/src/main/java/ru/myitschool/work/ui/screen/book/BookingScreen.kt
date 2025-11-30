@@ -1,6 +1,7 @@
 package ru.myitschool.work.ui.screen.book
 
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,12 +67,7 @@ fun BookingScreen(
                 }
 
                 is BookingEvent.ShowError -> {
-                    val messageId = when(event.error) {
-                        BookingError.NoInternet -> R.string.error_no_internet
-                        BookingError.PlaceOccupied -> R.string.error_place_occupied
-                        BookingError.Unknown -> R.string.error_unknown
-                        BookingError.NoDates -> R.string.error_no_dates
-                    }
+                    val messageId = event.error.toUiTextId()
                     Toast.makeText(context, messageId, Toast.LENGTH_LONG).show()
                 }
             }
@@ -104,23 +100,10 @@ fun BookingScreen(
                 }
 
                 is BookingState.Error -> {
-                    val message = resolveErrorMessage(currentState.error)
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = message,
-                            modifier = Modifier.testTag(TestIds.Book.ERROR),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Button(
-                            onClick = { viewModel.onIntent(BookingIntent.Refresh) },
-                            modifier = Modifier.testTag(TestIds.Book.REFRESH_BUTTON)
-                        ) {
-                            Text("Обновить")
-                        }
-                    }
+                    ErrorContent(
+                        messageId = currentState.error.toUiTextId(), // Передаем ID ресурса
+                        onRefresh = { viewModel.onIntent(BookingIntent.Refresh) }
+                    )
                 }
 
                 is BookingState.Content -> {
@@ -137,12 +120,23 @@ fun BookingScreen(
 }
 
 @Composable
-private fun resolveErrorMessage(error: BookingError): String {
-    return when(error) {
-        BookingError.NoInternet -> stringResource(R.string.error_no_internet)
-        BookingError.PlaceOccupied -> stringResource(R.string.error_place_occupied)
-        BookingError.NoDates -> stringResource(R.string.error_no_dates)
-        BookingError.Unknown -> stringResource(R.string.error_unknown)
+private fun ErrorContent(@StringRes messageId: Int, onRefresh: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(messageId),
+            modifier = Modifier.testTag(TestIds.Book.ERROR),
+            color = MaterialTheme.colorScheme.error
+        )
+        Button(
+            onClick = onRefresh,
+            modifier = Modifier.testTag(TestIds.Book.REFRESH_BUTTON)
+        ) {
+            Text("Обновить")
+        }
     }
 }
 
