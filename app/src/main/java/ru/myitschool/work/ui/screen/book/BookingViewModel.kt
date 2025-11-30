@@ -3,18 +3,15 @@ package ru.myitschool.work.ui.screen.book
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.myitschool.work.domain.repo.WorkRepository
+import ru.myitschool.work.domain.model.BookingSlots
 import ru.myitschool.work.domain.usecase.BookPlaceUseCase
 import ru.myitschool.work.domain.usecase.GetBookingSlotsUseCase
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 class BookingViewModel(
@@ -26,6 +23,10 @@ class BookingViewModel(
 
     private val _events = Channel<BookingEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
+
+    private val tabFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM")
+
+    private var originalSlots: BookingSlots? = null
 
     init {
         loadData()
@@ -46,15 +47,20 @@ class BookingViewModel(
             _uiState.value = BookingState.Loading
             getBookingSlotsUseCase()
                 .onSuccess { slots ->
+                    originalSlots = slots
+
                     if (slots.dates.isEmpty()) {
                         _uiState.value = BookingState.Error("Нет доступных дат для бронирования")
                     } else {
-                        val firstDate = slots.dates.first()
+                        val formattedDates = slots.dates.map { it.format(tabFormatter) }
+                        val formattedPlaces = slots.placesByDate.mapKeys { it.key.format(tabFormatter) }
+                        val firstDate = formattedDates.first()
+
                         _uiState.value = BookingState.Content(
-                            dates = slots.dates,
-                            placesByDate = slots.placesByDate,
+                            dates = formattedDates,
+                            placesByDate = formattedPlaces,
                             selectedDate = firstDate,
-                            currentPlaces = slots.placesByDate[firstDate] ?: emptyList(),
+                            currentPlaces = formattedPlaces[firstDate] ?: emptyList(),
                             selectedPlaceId = null
                         )
                     }
@@ -65,7 +71,7 @@ class BookingViewModel(
         }
     }
 
-    private fun selectDate(date: LocalDate) {
+    private fun selectDate(date: String) {
         _uiState.update { state ->
             if (state is BookingState.Content) {
                 state.copy(
@@ -95,8 +101,15 @@ class BookingViewModel(
         val state = _uiState.value as? BookingState.Content ?: return
         val placeId = state.selectedPlaceId ?: return
 
+        val realDate = originalSlots?.dates?.find { it.format(tabFormatter) == state.selectedDate }
+
+        if (realDate == null) {
+            sendEvent(BookingEvent.ShowError("Ошибка даты"))
+            return
+        }
+
         viewModelScope.launch {
-            bookPlaceUseCase(state.selectedDate, placeId)
+            bookPlaceUseCase(realDate, placeId)
                 .onSuccess {
                     _events.send(BookingEvent.SuccessBooking)
                 }

@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import ru.myitschool.work.domain.exception.AuthorizationException
+import ru.myitschool.work.domain.exception.NoInternetException
 import ru.myitschool.work.domain.model.Booking
 import ru.myitschool.work.domain.model.UserProfile
 import ru.myitschool.work.domain.usecase.GetUserProfileUseCase
@@ -42,11 +44,11 @@ class MainViewModel(
         viewModelScope.launch {
             _uiState.value = MainState.Loading
             getUserProfileUseCase()
-                .onSuccess { info ->
-                    _uiState.value = MainState.Content(info.toUiModel())
+                .onSuccess { profile ->
+                    _uiState.value = MainState.Content(profile.toUiModel())
                 }
                 .onFailure { error ->
-                    _uiState.value = MainState.Error(error.message ?: "Не удалось загрузить данные")
+                    handleError(error)
                 }
         }
     }
@@ -55,6 +57,20 @@ class MainViewModel(
         viewModelScope.launch {
             logoutUseCase()
             _actionFlow.send(MainAction.NavigateToAuth)
+        }
+    }
+
+    private fun handleError(error: Throwable) {
+        when (error) {
+            is AuthorizationException -> {
+                logout()
+            }
+            is NoInternetException -> {
+                _uiState.value = MainState.Error("Отсутствует подключение к интернету")
+            }
+            else -> {
+                _uiState.value = MainState.Error(error.message ?: "Не удалось загрузить данные")
+            }
         }
     }
 

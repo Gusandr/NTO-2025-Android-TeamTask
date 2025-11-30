@@ -1,7 +1,6 @@
 package ru.myitschool.work
 
 import android.app.Application
-import android.content.Context
 import ru.myitschool.work.di.AppContainer
 
 class App: Application() {

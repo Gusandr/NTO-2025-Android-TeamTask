@@ -8,7 +8,6 @@ import ru.myitschool.work.domain.model.UserProfile
 import ru.myitschool.work.domain.repo.AuthRepository
 import ru.myitschool.work.domain.repo.WorkRepository
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 class WorkRepositoryImpl(
     private val authRepository: AuthRepository
