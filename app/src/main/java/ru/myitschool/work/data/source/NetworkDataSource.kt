@@ -23,6 +23,8 @@ import ru.myitschool.work.domain.exception.AuthorizationException
 import ru.myitschool.work.domain.exception.NoInternetException
 import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.exception.ServerException
+import java.net.ConnectException
+import java.net.UnknownHostException
 
 object NetworkDataSource {
     private val client by lazy {
@@ -45,7 +47,11 @@ object NetworkDataSource {
             try {
                 Result.success(block())
             } catch (e: IOException) {
-                Result.failure(NoInternetException(e))
+                if (e is UnknownHostException || e is ConnectException) {
+                    Result.failure(NoInternetException(e))
+                } else {
+                    Result.failure(e)
+                }
             } catch (e: Exception) {
                 Result.failure(e)
             }

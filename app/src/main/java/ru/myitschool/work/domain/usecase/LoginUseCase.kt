@@ -1,5 +1,6 @@
 package ru.myitschool.work.domain.usecase
 
+import ru.myitschool.work.domain.exception.InvalidCodeException
 import ru.myitschool.work.domain.repo.AuthRepository
 
 class LoginUseCase(
@@ -9,7 +10,7 @@ class LoginUseCase(
 
     suspend operator fun invoke(code: String): Result<Unit> {
         if (!isValidCode(code)) {
-            return Result.failure(IllegalArgumentException("Неккоректный формат кода"))
+            return Result.failure(InvalidCodeException())
         }
         return repository.login(code)
     }

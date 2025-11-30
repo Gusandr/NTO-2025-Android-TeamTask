@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.myitschool.work.domain.exception.InvalidCodeException
+import ru.myitschool.work.domain.exception.NoInternetException
+import ru.myitschool.work.domain.exception.ServerException
 import ru.myitschool.work.domain.usecase.IsValidCodeUseCase
 import ru.myitschool.work.domain.usecase.LoginUseCase
 import ru.myitschool.work.domain.usecase.ObserveAuthStatusUseCase
@@ -76,12 +79,14 @@ class AuthViewModel(
                     /* no-op */
                 }
                 .onFailure { error ->
+                    val errorMessage = when(error) {
+                        is InvalidCodeException -> "Неверный формат кода"
+                        is NoInternetException -> "Нет интернета"
+                        is ServerException -> "Ошибка сервера: ${error.code}"
+                        else -> "Неверный код или ошибка сервера"
+                    }
                     _uiState.update {
-                        if (it is AuthState.Data) {
-                            it.copy(error = error.message ?: "Ошибка авторизации")
-                        } else {
-                            AuthState.Data(code = code, error = error.message)
-                        }
+                        AuthState.Data(code = code, error = errorMessage, isInputValid = true)
                     }
                 }
         }

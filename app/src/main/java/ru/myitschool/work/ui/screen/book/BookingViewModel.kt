@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.myitschool.work.domain.exception.NoInternetException
+import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.model.BookingSlots
 import ru.myitschool.work.domain.usecase.BookPlaceUseCase
 import ru.myitschool.work.domain.usecase.GetBookingSlotsUseCase
@@ -65,8 +67,12 @@ class BookingViewModel(
                         )
                     }
                 }
-                .onFailure {
-                    _uiState.value = BookingState.Error("Ошибка загрузки")
+                .onFailure { error ->
+                    val msg = when(error) {
+                        is NoInternetException -> "Отсутствует интернет"
+                        else -> "Ошибка загрузки данных"
+                    }
+                    _uiState.value = BookingState.Error(msg)
                 }
         }
     }
@@ -114,7 +120,12 @@ class BookingViewModel(
                     _events.send(BookingEvent.SuccessBooking)
                 }
                 .onFailure { error ->
-                    _events.send(BookingEvent.ShowError(error.message ?: "Ошибка бронирования"))
+                    val msg = when (error) {
+                        is PlaceOccupiedException -> "Это место уже занято"
+                        is NoInternetException -> "Отсутствует интернет"
+                        else -> "Ошибка бронирования"
+                    }
+                    _events.send(BookingEvent.ShowError(msg))
                 }
         }
     }

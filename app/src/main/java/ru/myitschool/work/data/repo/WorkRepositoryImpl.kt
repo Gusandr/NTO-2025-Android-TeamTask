@@ -3,6 +3,7 @@ package ru.myitschool.work.data.repo
 import ru.myitschool.work.data.mapper.toApiDate
 import ru.myitschool.work.data.mapper.toDomain
 import ru.myitschool.work.data.source.NetworkDataSource
+import ru.myitschool.work.domain.exception.AuthorizationException
 import ru.myitschool.work.domain.model.BookingSlots
 import ru.myitschool.work.domain.model.UserProfile
 import ru.myitschool.work.domain.repo.AuthRepository
@@ -13,37 +14,31 @@ class WorkRepositoryImpl(
     private val authRepository: AuthRepository
 ) : WorkRepository {
 
-    private suspend fun getCodeOrThrow(): Result<String> {
+    private suspend fun getCode(): Result<String> {
         val token = authRepository.getAuthToken()
         return if (token != null) {
             Result.success(token)
         } else {
-            Result.failure(IllegalStateException("Пользователь не авторизован"))
+            Result.failure(AuthorizationException())
         }
     }
 
     override suspend fun getUserInfo(): Result<UserProfile> {
-        return getCodeOrThrow().mapCatching { code ->
-            NetworkDataSource.getUserInfo(code).getOrThrow()
-        }.map { response ->
-            response.toDomain()
-        }
+        val code = getCode().getOrElse { return Result.failure(it) }
+        return NetworkDataSource.getUserInfo(code)
+            .map { response -> response.toDomain() }
     }
 
     override suspend fun getBookingSlots(): Result<BookingSlots> {
-       return getCodeOrThrow().mapCatching { code ->
-           NetworkDataSource.getAvailablePlaces(code).getOrThrow()
-       }.map { dto ->
-           dto.toDomain()
-       }
+        val code = getCode().getOrElse { return Result.failure(it) }
+
+        return NetworkDataSource.getAvailablePlaces(code)
+            .map { dto -> dto.toDomain() }
     }
 
-    override suspend fun bookPlace(
-        date: LocalDate,
-        placeId: Int
-    ): Result<Unit> {
-        return getCodeOrThrow().mapCatching { code ->
-            NetworkDataSource.bookPlace(code, date.toApiDate(), placeId).getOrThrow()
-        }
+    override suspend fun bookPlace(date: LocalDate, placeId: Int): Result<Unit> {
+        val code = getCode().getOrElse { return Result.failure(it) }
+
+        return NetworkDataSource.bookPlace(code, date.toApiDate(), placeId)
     }
 }
