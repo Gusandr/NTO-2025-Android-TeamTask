@@ -25,6 +25,7 @@ import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.exception.ServerException
 import java.net.ConnectException
 import java.net.UnknownHostException
+import kotlin.coroutines.cancellation.CancellationException
 
 object NetworkDataSource {
     private val client by lazy {
@@ -53,6 +54,7 @@ object NetworkDataSource {
                     Result.failure(e)
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Result.failure(e)
             }
         }

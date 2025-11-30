@@ -42,10 +42,7 @@ fun BookingSlotsDto.toDomain(): BookingSlots {
         parsedDate to domainPlaces
     }
 
-    return BookingSlots(
-        dates = placesDomain.keys.sorted(),
-        placesByDate = placesDomain
-    )
+    return BookingSlots(placesByDate = placesDomain)
 }
 
 fun LocalDate.toApiDate(): String {

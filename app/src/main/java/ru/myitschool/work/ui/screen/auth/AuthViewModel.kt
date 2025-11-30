@@ -43,12 +43,12 @@ class AuthViewModel(
 
     fun onIntent(intent: AuthIntent) {
         when (intent) {
-            is AuthIntent.InputCode -> handleInputCode(intent.code)
+            is AuthIntent.InputCode -> onCodeChanged(intent.code)
             AuthIntent.Submit -> login()
         }
     }
 
-    private fun handleInputCode(newCode: String) {
+    private fun onCodeChanged(newCode: String) {
         val isValid = isValidCodeUseCase(newCode)
 
         _uiState.update { currState ->
@@ -75,9 +75,6 @@ class AuthViewModel(
             _uiState.update { AuthState.Loading }
 
             loginUseCase(code)
-                .onSuccess {
-                    /* no-op */
-                }
                 .onFailure { error ->
                     val errorMessage = when(error) {
                         is InvalidCodeException -> "Неверный формат кода"

@@ -14,6 +14,7 @@ import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.model.BookingSlots
 import ru.myitschool.work.domain.usecase.BookPlaceUseCase
 import ru.myitschool.work.domain.usecase.GetBookingSlotsUseCase
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 class BookingViewModel(
@@ -28,7 +29,7 @@ class BookingViewModel(
 
     private val tabFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM")
 
-    private var originalSlots: BookingSlots? = null
+    private var dateMap: Map<String, LocalDate> = emptyMap()
 
     init {
         loadData()
@@ -49,26 +50,32 @@ class BookingViewModel(
             _uiState.value = BookingState.Loading
             getBookingSlotsUseCase()
                 .onSuccess { slots ->
-                    originalSlots = slots
+                    val sortedDates = slots.placesByDate.keys.sorted()
 
-                    if (slots.dates.isEmpty()) {
-                        _uiState.value = BookingState.Error("Нет доступных дат для бронирования")
-                    } else {
-                        val formattedDates = slots.dates.map { it.format(tabFormatter) }
-                        val formattedPlaces = slots.placesByDate.mapKeys { it.key.format(tabFormatter) }
-                        val firstDate = formattedDates.first()
-
-                        _uiState.value = BookingState.Content(
-                            dates = formattedDates,
-                            placesByDate = formattedPlaces,
-                            selectedDate = firstDate,
-                            currentPlaces = formattedPlaces[firstDate] ?: emptyList(),
-                            selectedPlaceId = null
-                        )
+                    if (sortedDates.isEmpty()) {
+                        _uiState.value = BookingState.Error("Нет доступных дат")
+                        return@onSuccess
                     }
+
+                    dateMap = sortedDates.associateBy { it.format(tabFormatter) }
+
+                    val formattedDates = dateMap.keys.toList()
+                    val initialDate = formattedDates.first()
+
+                    val placesUiMap = slots.placesByDate.mapKeys { (date, _) ->
+                        date.format(tabFormatter)
+                    }
+
+                    _uiState.value = BookingState.Content(
+                        dates = formattedDates,
+                        placesByDate = placesUiMap,
+                        selectedDate = initialDate,
+                        currentPlaces = placesUiMap[initialDate] ?: emptyList(),
+                        selectedPlaceId = null
+                    )
                 }
                 .onFailure { error ->
-                    val msg = when(error) {
+                    val msg = when (error) {
                         is NoInternetException -> "Отсутствует интернет"
                         else -> "Ошибка загрузки данных"
                     }
@@ -107,9 +114,7 @@ class BookingViewModel(
         val state = _uiState.value as? BookingState.Content ?: return
         val placeId = state.selectedPlaceId ?: return
 
-        val realDate = originalSlots?.dates?.find { it.format(tabFormatter) == state.selectedDate }
-
-        if (realDate == null) {
+        val realDate = dateMap[state.selectedDate] ?: run {
             sendEvent(BookingEvent.ShowError("Ошибка даты"))
             return
         }
