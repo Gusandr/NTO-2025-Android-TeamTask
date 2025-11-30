@@ -99,8 +99,6 @@ private fun Content(
 
     Spacer(modifier = Modifier.size(16.dp))
 
-    val isCodeValid = state.code.length == 4 && state.code.all { it.isLetterOrDigit() }
-
     Button(
         modifier = Modifier
             .testTag(TestIds.Auth.SIGN_BUTTON)
@@ -108,7 +106,7 @@ private fun Content(
         onClick = {
             viewModel.onIntent(AuthIntent.Submit)
         },
-        enabled = isCodeValid
+        enabled = state.isInputValid
     ) {
         Text(stringResource(R.string.auth_sign_in))
     }

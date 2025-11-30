@@ -24,8 +24,12 @@ object ViewModelFactory {
             return when {
                 modelClass.isAssignableFrom(AuthViewModel::class.java) -> {
                     AuthViewModel(
-                        loginUseCase = LoginUseCase(container.authRepository),
-                        observeAuthStatusUseCase = ObserveAuthStatusUseCase(container.authRepository)
+                        loginUseCase = LoginUseCase(
+                            container.authRepository,
+                            isValidCode = container.isValidCodeUseCase
+                        ),
+                        observeAuthStatusUseCase = ObserveAuthStatusUseCase(container.authRepository),
+                        isValidCodeUseCase = container.isValidCodeUseCase
                     ) as T
                 }
                 modelClass.isAssignableFrom(MainViewModel::class.java) -> {

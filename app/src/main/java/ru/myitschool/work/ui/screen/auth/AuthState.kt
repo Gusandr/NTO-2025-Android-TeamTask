@@ -4,6 +4,7 @@ sealed interface AuthState {
     object Loading : AuthState
     data class Data(
         val code: String = "",
-        val error: String? = null
+        val error: String? = null,
+        val isInputValid: Boolean = false
     ) : AuthState
 }

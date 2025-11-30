@@ -9,12 +9,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.myitschool.work.domain.usecase.IsValidCodeUseCase
 import ru.myitschool.work.domain.usecase.LoginUseCase
 import ru.myitschool.work.domain.usecase.ObserveAuthStatusUseCase
 
 class AuthViewModel(
     private val loginUseCase: LoginUseCase,
-    private val observeAuthStatusUseCase: ObserveAuthStatusUseCase
+    private val observeAuthStatusUseCase: ObserveAuthStatusUseCase,
+    private val isValidCodeUseCase: IsValidCodeUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<AuthState>(AuthState.Data())
     val uiState: StateFlow<AuthState> = _uiState.asStateFlow()
@@ -38,16 +40,27 @@ class AuthViewModel(
 
     fun onIntent(intent: AuthIntent) {
         when (intent) {
-            is AuthIntent.InputCode -> {
-                _uiState.update { currState ->
-                    if (currState is AuthState.Data) {
-                        currState.copy(code = intent.code, error = null)
-                    } else {
-                        AuthState.Data(code = intent.code)
-                    }
-                }
-            }
+            is AuthIntent.InputCode -> handleInputCode(intent.code)
             AuthIntent.Submit -> login()
+        }
+    }
+
+    private fun handleInputCode(newCode: String) {
+        val isValid = isValidCodeUseCase(newCode)
+
+        _uiState.update { currState ->
+            if (currState is AuthState.Data) {
+                currState.copy(
+                    code = newCode,
+                    error = null,
+                    isInputValid = isValid
+                )
+            } else {
+                AuthState.Data(
+                    code = newCode,
+                    isInputValid = isValid
+                )
+            }
         }
     }
 
@@ -63,8 +76,13 @@ class AuthViewModel(
 
                 }
                 .onFailure { error ->
+                    val isValid = isValidCodeUseCase(code)
                     _uiState.update {
-                        AuthState.Data(code = code, error = error.message ?: "Ошибка авторизации")
+                        AuthState.Data(
+                            code = code,
+                            error = error.message ?: "Ошибка авторизации",
+                            isInputValid = isValid
+                        )
                     }
                 }
         }

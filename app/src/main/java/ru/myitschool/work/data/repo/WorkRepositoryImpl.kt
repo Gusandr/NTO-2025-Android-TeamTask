@@ -11,28 +11,37 @@ class WorkRepositoryImpl(
     private val authRepository: AuthRepository
 ) : WorkRepository {
 
-    private suspend fun getCodeOrThrow(): String {
-        return authRepository.getAuthToken()
-            ?: throw IllegalStateException("Пользователь не авторизован")
+    private suspend fun getCodeOrThrow(): Result<String> {
+        val token = authRepository.getAuthToken()
+        return if (token != null) {
+            Result.success(token)
+        } else {
+            Result.failure(IllegalStateException("Пользователь не авторизован"))
+        }
     }
 
-    override suspend fun getUserInfo(): Result<UserProfile> = runCatching {
-        val code = getCodeOrThrow()
-        NetworkDataSource.getUserInfo(code).getOrThrow().toDomain()
+    override suspend fun getUserInfo(): Result<UserProfile> {
+        return getCodeOrThrow().mapCatching { code ->
+            NetworkDataSource.getUserInfo(code).getOrThrow()
+        }.map { response ->
+            response.toDomain()
+        }
     }
 
-    override suspend fun getBookingSlots(): Result<BookingSlots> = runCatching {
-        val code= getCodeOrThrow()
-        val placesMap = NetworkDataSource.getAvailablePlaces(code).getOrThrow()
-
-        placesMap.toDomain()
+    override suspend fun getBookingSlots(): Result<BookingSlots> {
+       return getCodeOrThrow().mapCatching { code ->
+           NetworkDataSource.getAvailablePlaces(code).getOrThrow()
+       }.map { dto ->
+           dto.toDomain()
+       }
     }
 
     override suspend fun bookPlace(
         date: String,
         placeId: Int
-    ): Result<Unit> = runCatching {
-        val code = getCodeOrThrow()
-        NetworkDataSource.bookPlace(code, date, placeId).getOrThrow()
+    ): Result<Unit> {
+        return getCodeOrThrow().mapCatching { code ->
+            NetworkDataSource.bookPlace(code, date, placeId).getOrThrow()
+        }
     }
 }
