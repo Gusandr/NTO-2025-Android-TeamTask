@@ -47,3 +47,7 @@ fun BookingSlotsDto.toDomain(): BookingSlots {
         placesByDate = placesDomain
     )
 }
+
+fun LocalDate.toApiDate(): String {
+    return this.format(backendFormatter)
+}

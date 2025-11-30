@@ -95,10 +95,8 @@ class BookingViewModel(
         val state = _uiState.value as? BookingState.Content ?: return
         val placeId = state.selectedPlaceId ?: return
 
-        val apiDateString = state.selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
-
         viewModelScope.launch {
-            bookPlaceUseCase(apiDateString, placeId)
+            bookPlaceUseCase(state.selectedDate, placeId)
                 .onSuccess {
                     _events.send(BookingEvent.SuccessBooking)
                 }

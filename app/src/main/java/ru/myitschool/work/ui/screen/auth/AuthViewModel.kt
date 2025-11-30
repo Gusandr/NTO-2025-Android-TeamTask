@@ -73,16 +73,15 @@ class AuthViewModel(
 
             loginUseCase(code)
                 .onSuccess {
-
+                    /* no-op */
                 }
                 .onFailure { error ->
-                    val isValid = isValidCodeUseCase(code)
                     _uiState.update {
-                        AuthState.Data(
-                            code = code,
-                            error = error.message ?: "Ошибка авторизации",
-                            isInputValid = isValid
-                        )
+                        if (it is AuthState.Data) {
+                            it.copy(error = error.message ?: "Ошибка авторизации")
+                        } else {
+                            AuthState.Data(code = code, error = error.message)
+                        }
                     }
                 }
         }

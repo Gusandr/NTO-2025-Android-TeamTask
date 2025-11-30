@@ -1,11 +1,14 @@
 package ru.myitschool.work.data.repo
 
+import ru.myitschool.work.data.mapper.toApiDate
 import ru.myitschool.work.data.mapper.toDomain
 import ru.myitschool.work.data.source.NetworkDataSource
 import ru.myitschool.work.domain.model.BookingSlots
 import ru.myitschool.work.domain.model.UserProfile
 import ru.myitschool.work.domain.repo.AuthRepository
 import ru.myitschool.work.domain.repo.WorkRepository
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 class WorkRepositoryImpl(
     private val authRepository: AuthRepository
@@ -37,11 +40,11 @@ class WorkRepositoryImpl(
     }
 
     override suspend fun bookPlace(
-        date: String,
+        date: LocalDate,
         placeId: Int
     ): Result<Unit> {
         return getCodeOrThrow().mapCatching { code ->
-            NetworkDataSource.bookPlace(code, date, placeId).getOrThrow()
+            NetworkDataSource.bookPlace(code, date.toApiDate(), placeId).getOrThrow()
         }
     }
 }

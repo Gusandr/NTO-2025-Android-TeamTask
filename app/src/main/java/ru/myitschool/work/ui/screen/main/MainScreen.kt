@@ -43,12 +43,9 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
-import ru.myitschool.work.domain.model.Booking
-import ru.myitschool.work.domain.model.UserProfile
 import ru.myitschool.work.ui.nav.AuthScreenDestination
 import ru.myitschool.work.ui.nav.BookScreenDestination
 import ru.myitschool.work.ui.screen.ViewModelFactory
-import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -139,7 +136,7 @@ fun MainScreen(
 }
 
 @Composable
-fun MainContent(profile: UserProfile) {
+fun MainContent(profile: UserProfileUi) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -182,10 +179,8 @@ fun MainContent(profile: UserProfile) {
     }
 }
 
-val mainDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
-
 @Composable
-fun BookingItem(booking: Booking, index: Int) {
+fun BookingItem(booking: BookingUi, index: Int) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -193,7 +188,7 @@ fun BookingItem(booking: Booking, index: Int) {
             .testTag(TestIds.Main.getIdItemByPosition(index))
     ) {
         Text(
-            text = booking.date.format(mainDateFormatter),
+            text = booking.date,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.testTag(TestIds.Main.ITEM_DATE)
         )
