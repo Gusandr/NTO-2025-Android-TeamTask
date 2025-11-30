@@ -2,7 +2,6 @@ package ru.myitschool.work.domain.usecase
 
 class IsValidCodeUseCase {
     operator fun invoke(code: String): Boolean {
-        if (code.isEmpty()) return false
         if (code.length != 4) return false
 
         return code.all { char ->

@@ -1,5 +1,6 @@
 package ru.myitschool.work.ui.screen.auth
 
+import androidx.activity.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.Channel
@@ -76,14 +77,14 @@ class AuthViewModel(
 
             loginUseCase(code)
                 .onFailure { error ->
-                    val errorMessage = when(error) {
-                        is InvalidCodeException -> "Неверный формат кода"
-                        is NoInternetException -> "Нет интернета"
-                        is ServerException -> "Ошибка сервера: ${error.code}"
-                        else -> "Неверный код или ошибка сервера"
+                    val errorType = when(error) {
+                        is InvalidCodeException -> AuthError.InvalidFormat
+                        is NoInternetException -> AuthError.Network
+                        is ServerException -> AuthError.Server(error.code)
+                        else -> AuthError.Unknown
                     }
                     _uiState.update {
-                        AuthState.Data(code = code, error = errorMessage, isInputValid = true)
+                        AuthState.Data(code = code, error = errorType, isInputValid = true)
                     }
                 }
         }

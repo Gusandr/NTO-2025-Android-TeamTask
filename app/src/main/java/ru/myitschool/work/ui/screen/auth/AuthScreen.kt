@@ -75,9 +75,16 @@ private fun Content(
     viewModel: AuthViewModel,
     state: AuthState.Data
 ) {
-    if (state.error != null) {
+    state.error?.let { error ->
+        val errorMessage = when(error) {
+            AuthError.InvalidFormat -> stringResource(R.string.error_invalid_format)
+            AuthError.Network -> stringResource(R.string.error_no_internet)
+            AuthError.Unknown -> stringResource(R.string.error_unknown)
+            is AuthError.Server -> stringResource(R.string.error_server, error.code)
+        }
+
         Text(
-            text = state.error,
+            text = errorMessage,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.testTag(TestIds.Auth.ERROR)
         )

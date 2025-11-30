@@ -38,9 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.domain.model.Place
 import ru.myitschool.work.ui.screen.ViewModelFactory
@@ -64,7 +66,13 @@ fun BookingScreen(
                 }
 
                 is BookingEvent.ShowError -> {
-                    Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
+                    val messageId = when(event.error) {
+                        BookingError.NoInternet -> R.string.error_no_internet
+                        BookingError.PlaceOccupied -> R.string.error_place_occupied
+                        BookingError.Unknown -> R.string.error_unknown
+                        BookingError.NoDates -> R.string.error_no_dates
+                    }
+                    Toast.makeText(context, messageId, Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -96,12 +104,13 @@ fun BookingScreen(
                 }
 
                 is BookingState.Error -> {
+                    val message = resolveErrorMessage(currentState.error)
                     Column(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = currentState.message,
+                            text = message,
                             modifier = Modifier.testTag(TestIds.Book.ERROR),
                             color = MaterialTheme.colorScheme.error
                         )
@@ -124,6 +133,16 @@ fun BookingScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun resolveErrorMessage(error: BookingError): String {
+    return when(error) {
+        BookingError.NoInternet -> stringResource(R.string.error_no_internet)
+        BookingError.PlaceOccupied -> stringResource(R.string.error_place_occupied)
+        BookingError.NoDates -> stringResource(R.string.error_no_dates)
+        BookingError.Unknown -> stringResource(R.string.error_unknown)
     }
 }
 

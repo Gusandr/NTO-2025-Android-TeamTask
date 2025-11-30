@@ -4,4 +4,10 @@
     <string name="auth_title">Привет! Введи код для авторизации</string>
     <string name="auth_label">Код</string>
     <string name="auth_sign_in">Войти</string>
+    <string name="error_invalid_format">Неверный формат кода</string>
+    <string name="error_no_internet">Нет интернета</string>
+    <string name="error_server">Ошибка сервера: %1$d</string>
+    <string name="error_unknown">Неверный код или ошибка сервера</string>
+    <string name="error_place_occupied">Это место уже занято</string>
+    <string name="error_no_dates">Нет доступных дат</string>
 </resources>

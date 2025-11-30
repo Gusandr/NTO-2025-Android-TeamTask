@@ -14,31 +14,22 @@ class WorkRepositoryImpl(
     private val authRepository: AuthRepository
 ) : WorkRepository {
 
-    private suspend fun getCode(): Result<String> {
-        val token = authRepository.getAuthToken()
-        return if (token != null) {
-            Result.success(token)
-        } else {
-            Result.failure(AuthorizationException())
-        }
+    private suspend fun <T> authorizedCall(
+        block: suspend (code: String) -> Result<T>
+    ): Result<T> {
+        val token = authRepository.getAuthToken() ?: return Result.failure(AuthorizationException())
+        return block(token)
     }
 
-    override suspend fun getUserInfo(): Result<UserProfile> {
-        val code = getCode().getOrElse { return Result.failure(it) }
-        return NetworkDataSource.getUserInfo(code)
-            .map { response -> response.toDomain() }
+    override suspend fun getUserInfo(): Result<UserProfile> = authorizedCall { code ->
+        NetworkDataSource.getUserInfo(code).map { it.toDomain() }
     }
 
-    override suspend fun getBookingSlots(): Result<BookingSlots> {
-        val code = getCode().getOrElse { return Result.failure(it) }
-
-        return NetworkDataSource.getAvailablePlaces(code)
-            .map { dto -> dto.toDomain() }
+    override suspend fun getBookingSlots(): Result<BookingSlots> = authorizedCall { code ->
+        NetworkDataSource.getAvailablePlaces(code).map { it.toDomain() }
     }
 
-    override suspend fun bookPlace(date: LocalDate, placeId: Int): Result<Unit> {
-        val code = getCode().getOrElse { return Result.failure(it) }
-
-        return NetworkDataSource.bookPlace(code, date.toApiDate(), placeId)
+    override suspend fun bookPlace(date: LocalDate, placeId: Int): Result<Unit> = authorizedCall { code ->
+        NetworkDataSource.bookPlace(code, date.toApiDate(), placeId)
     }
 }

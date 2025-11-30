@@ -14,7 +14,6 @@ import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.model.BookingSlots
 import ru.myitschool.work.domain.usecase.BookPlaceUseCase
 import ru.myitschool.work.domain.usecase.GetBookingSlotsUseCase
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 class BookingViewModel(
@@ -28,8 +27,6 @@ class BookingViewModel(
     val events = _events.receiveAsFlow()
 
     private val tabFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM")
-
-    private var dateMap: Map<String, LocalDate> = emptyMap()
 
     init {
         loadData()
@@ -48,76 +45,38 @@ class BookingViewModel(
     private fun loadData() {
         viewModelScope.launch {
             _uiState.value = BookingState.Loading
+
             getBookingSlotsUseCase()
                 .onSuccess { slots ->
-                    val sortedDates = slots.placesByDate.keys.sorted()
-
-                    if (sortedDates.isEmpty()) {
-                        _uiState.value = BookingState.Error("Нет доступных дат")
-                        return@onSuccess
-                    }
-
-                    dateMap = sortedDates.associateBy { it.format(tabFormatter) }
-
-                    val formattedDates = dateMap.keys.toList()
-                    val initialDate = formattedDates.first()
-
-                    val placesUiMap = slots.placesByDate.mapKeys { (date, _) ->
-                        date.format(tabFormatter)
-                    }
-
-                    _uiState.value = BookingState.Content(
-                        dates = formattedDates,
-                        placesByDate = placesUiMap,
-                        selectedDate = initialDate,
-                        currentPlaces = placesUiMap[initialDate] ?: emptyList(),
-                        selectedPlaceId = null
-                    )
+                    _uiState.value = mapToState(slots)
                 }
                 .onFailure { error ->
-                    val msg = when (error) {
-                        is NoInternetException -> "Отсутствует интернет"
-                        else -> "Ошибка загрузки данных"
-                    }
-                    _uiState.value = BookingState.Error(msg)
+                    _uiState.value = BookingState.Error(mapError(error))
                 }
         }
     }
 
     private fun selectDate(date: String) {
         _uiState.update { state ->
-            if (state is BookingState.Content) {
-                state.copy(
-                    selectedDate = date,
-                    currentPlaces = state.placesByDate[date] ?: emptyList(),
-                    selectedPlaceId = null
-                )
-            } else {
-                state
-            }
+            (state as? BookingState.Content)?.copy(
+                selectedDate = date,
+                selectedPlaceId = null
+            ) ?: state
         }
     }
 
     private fun selectPlace(placeId: Int) {
         _uiState.update { state ->
-            if (state is BookingState.Content) {
-                state.copy(
-                    selectedPlaceId = placeId
-                )
-            } else {
-                state
-            }
+            (state as? BookingState.Content)?.copy(
+                selectedPlaceId = placeId
+            ) ?: state
         }
     }
 
     private fun bookCurrentSelection() {
         val state = _uiState.value as? BookingState.Content ?: return
         val placeId = state.selectedPlaceId ?: return
-
-        val realDate = dateMap[state.selectedDate] ?: run {
-            sendEvent(BookingEvent.ShowError("Ошибка даты"))
-            return
-        }
+        val realDate = state.dateMapping.getValue(state.selectedDate)
 
         viewModelScope.launch {
             bookPlaceUseCase(realDate, placeId)
@@ -125,14 +84,39 @@ class BookingViewModel(
                     _events.send(BookingEvent.SuccessBooking)
                 }
                 .onFailure { error ->
-                    val msg = when (error) {
-                        is PlaceOccupiedException -> "Это место уже занято"
-                        is NoInternetException -> "Отсутствует интернет"
-                        else -> "Ошибка бронирования"
-                    }
-                    _events.send(BookingEvent.ShowError(msg))
+                    _events.send(BookingEvent.ShowError(mapError(error)))
                 }
         }
+    }
+
+    private fun mapError(error: Throwable): BookingError {
+        return when (error) {
+            is NoInternetException -> BookingError.NoInternet
+            is PlaceOccupiedException -> BookingError.PlaceOccupied
+            else -> BookingError.Unknown
+        }
+    }
+
+    private fun mapToState(slots: BookingSlots): BookingState {
+        val sortedDates = slots.placesByDate.keys.sorted()
+
+        if (sortedDates.isEmpty()) {
+            return BookingState.Error(BookingError.NoDates)
+        }
+
+        val dateMapping = sortedDates.associateBy { it.format(tabFormatter) }
+        val formattedDates = dateMapping.keys.toList()
+        val placesMap = slots.placesByDate.mapKeys { (date, _) ->
+            date.format(tabFormatter)
+        }
+
+        return BookingState.Content(
+            dates = formattedDates,
+            dateMapping = dateMapping,
+            places = placesMap,
+            selectedDate = formattedDates.first(),
+            selectedPlaceId = null
+        )
     }
 
     private fun sendEvent(event: BookingEvent) {
