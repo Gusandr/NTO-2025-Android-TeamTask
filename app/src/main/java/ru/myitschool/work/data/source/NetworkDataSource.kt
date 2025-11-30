@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import ru.myitschool.work.core.Constants
 import ru.myitschool.work.data.dto.BookRequest
+import ru.myitschool.work.data.dto.BookingSlotsDto
 import ru.myitschool.work.data.dto.UserInfoResponse
 import ru.myitschool.work.data.dto.PlaceDto
 
@@ -42,7 +43,7 @@ object NetworkDataSource {
             when (response.status) {
                 HttpStatusCode.OK -> true
                 HttpStatusCode.Unauthorized -> false
-                else -> error("Auth error: ${response.status}")
+                else -> error("Ошибка сервера: ${response.status}")
             }
         }
     }
@@ -51,22 +52,23 @@ object NetworkDataSource {
         runCatching {
             val response = client.get(getUrl(code, Constants.INFO_URL))
 
-            if (response.status == HttpStatusCode.OK) {
-                response.body<UserInfoResponse>()
-            } else {
-                error("Get info error: ${response.status}")
+            when (response.status) {
+                HttpStatusCode.OK -> response.body<UserInfoResponse>()
+                HttpStatusCode.Unauthorized -> error("Ошибка авторизации (401)")
+                else -> error("Ошибка загрузки профиля: ${response.status}")
             }
         }
     }
 
-    suspend fun getAvailablePlaces(code: String): Result<Map<String, List<PlaceDto>>> =
+    suspend fun getAvailablePlaces(code: String): Result<BookingSlotsDto> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val response = client.get(getUrl(code, Constants.BOOKING_URL))
-                if (response.status == HttpStatusCode.OK) {
-                    response.body<Map<String, List<PlaceDto>>>()
-                } else {
-                    error("Get places error: ${response.status}")
+
+                when (response.status) {
+                    HttpStatusCode.OK -> response.body<BookingSlotsDto>()
+                    HttpStatusCode.Unauthorized -> error("Ошибка авторизации (401)")
+                    else -> error("Ошибка получения мест: ${response.status}")
                 }
             }
         }
@@ -82,8 +84,9 @@ object NetworkDataSource {
 
             when (response.status) {
                 HttpStatusCode.Created, HttpStatusCode.OK -> Unit
-                HttpStatusCode.Conflict -> error("Place is already booked")
-                else -> error("Booking error: ${response.status} ${response.bodyAsText()}")
+                HttpStatusCode.Conflict -> error("Это место уже занято")
+                HttpStatusCode.Unauthorized -> error("Ошибка авторизации (401)")
+                else -> error("Ошибка бронирования: ${response.status} ${response.bodyAsText()}")
             }
         }
     }

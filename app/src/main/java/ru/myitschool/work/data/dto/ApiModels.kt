@@ -27,3 +27,5 @@ data class BookRequest(
     @SerialName("date") val date: String,
     @SerialName("placeID") val placeId: Int
 )
+
+typealias BookingSlotsDto = Map<String, List<PlaceDto>>

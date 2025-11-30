@@ -1,6 +1,6 @@
 package ru.myitschool.work.domain.model
 
-class Place(
+data class Place(
     val id: Int,
     val name: String,
     val isAvailable: Boolean = true

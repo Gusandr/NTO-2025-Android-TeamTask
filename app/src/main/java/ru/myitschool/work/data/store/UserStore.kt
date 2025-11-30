@@ -10,13 +10,19 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 
-private val Context.dataStore by preferencesDataStore("auth_prefs")
+val Context.dataStore by preferencesDataStore("auth_prefs")
 
 class UserStore(private val context: Context) {
-    private val CODE_KEY = stringPreferencesKey("auth_code")
 
-    fun getCode(): String? = runBlocking {
-        context.dataStore.data.map { it[CODE_KEY] }.first()
+    private companion object {
+        val CODE_KEY = stringPreferencesKey("auth_code")
+    }
+
+    val codeFlow: Flow<String?> = context.dataStore.data
+        .map { preferences -> preferences[CODE_KEY] }
+
+    suspend fun getCodeSnapshot(): String? {
+        return codeFlow.firstOrNull()
     }
 
     suspend fun saveCode(code: String) {

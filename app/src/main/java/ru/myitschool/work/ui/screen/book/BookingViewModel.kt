@@ -2,54 +2,58 @@ package ru.myitschool.work.ui.screen.book
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.myitschool.work.domain.repo.WorkRepository
+import ru.myitschool.work.domain.usecase.BookPlaceUseCase
+import ru.myitschool.work.domain.usecase.GetBookingSlotsUseCase
 
 class BookingViewModel(
-    private val repository: WorkRepository
+    private val getBookingSlotsUseCase: GetBookingSlotsUseCase,
+    private val bookPlaceUseCase: BookPlaceUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<BookingState>(BookingState.Loading)
     val uiState: StateFlow<BookingState> = _uiState.asStateFlow()
 
-    private val _events = MutableSharedFlow<BookingEvent>()
-    val events: SharedFlow<BookingEvent> = _events
+    private val _events = Channel<BookingEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
 
     init {
         loadData()
     }
 
-    private inline fun updateContent(block: (BookingState.Content) -> BookingState.Content) {
-        _uiState.update { currState ->
-            if (currState is BookingState.Content) {
-                block(currState)
-            } else {
-                currState
-            }
+    fun onIntent(intent: BookingIntent) {
+        when (intent) {
+            is BookingIntent.SelectDate -> selectDate(intent.date)
+            is BookingIntent.SelectPlace -> selectPlace(intent.placeId)
+            BookingIntent.Book -> bookCurrentSelection()
+            BookingIntent.Refresh -> loadData()
+            BookingIntent.Back -> sendEvent(BookingEvent.NavigationBack)
         }
     }
 
-    fun loadData() {
+    private fun loadData() {
         viewModelScope.launch {
             _uiState.value = BookingState.Loading
-            repository.getAvailablePlaces()
-                .onSuccess { map ->
-                    val sortedDates = map.keys.sorted()
-
-                    if (sortedDates.isEmpty()) {
-                        _uiState.value = BookingState.Error("Нет доступных дат")
+            getBookingSlotsUseCase()
+                .onSuccess { slots ->
+                    if (slots.dates.isEmpty()) {
+                        _uiState.value = BookingState.Error("Нет доступных дат для бронирования")
                     } else {
-                        val firstDate = sortedDates.first()
+                        val firstDate = slots.dates.first()
                         _uiState.value = BookingState.Content(
-                            dates = sortedDates,
-                            placesByDate = map,
+                            dates = slots.dates,
+                            placesByDate = slots.placesByDate,
                             selectedDate = firstDate,
-                            currentPlaces = map[firstDate] ?: emptyList()
+                            currentPlaces = slots.placesByDate[firstDate] ?: emptyList(),
+                            selectedPlaceId = null
                         )
                     }
                 }
@@ -59,35 +63,49 @@ class BookingViewModel(
         }
     }
 
-    fun onDateSelected(date: String) {
-        updateContent { state ->
-            if (state.selectedDate == date) state
-            else state.copy(
-                selectedDate = date,
-                currentPlaces = state.placesByDate[date] ?: emptyList(),
-                selectedPlaceId = null
-            )
+    private fun selectDate(date: String) {
+        _uiState.update { state ->
+            if (state is BookingState.Content) {
+                state.copy(
+                    selectedDate = date,
+                    currentPlaces = state.placesByDate[date] ?: emptyList(),
+                    selectedPlaceId = null
+                )
+            } else {
+                state
+            }
         }
     }
 
-    fun onPlaceSelected(placeId: Int) {
-        updateContent { state ->
-            state.copy(selectedPlaceId = placeId)
+    private fun selectPlace(placeId: Int) {
+        _uiState.update { state ->
+            if (state is BookingState.Content) {
+                state.copy(
+                    selectedPlaceId = placeId
+                )
+            } else {
+                state
+            }
         }
     }
 
-    fun onBookClicked() {
+    private fun bookCurrentSelection() {
         val state = _uiState.value as? BookingState.Content ?: return
         val placeId = state.selectedPlaceId ?: return
 
         viewModelScope.launch {
-            repository.bookPlace(state.selectedDate, placeId)
+            bookPlaceUseCase(state.selectedDate, placeId)
                 .onSuccess {
-                    _events.emit(BookingEvent.SuccessBooking)
+                    _events.send(BookingEvent.SuccessBooking)
                 }
-                .onFailure {
-                    _uiState.value = BookingState.Error("Ошибка бронирования")
+                .onFailure { error ->
+                    _events.send(BookingEvent.ShowError(error.message ?: "Ошибка бронирования"))
+                    loadData()
                 }
         }
+    }
+
+    private fun sendEvent(event: BookingEvent) {
+        viewModelScope.launch { _events.send(event) }
     }
 }

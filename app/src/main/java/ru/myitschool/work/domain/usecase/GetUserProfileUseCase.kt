@@ -5,7 +5,7 @@ import ru.myitschool.work.domain.repo.WorkRepository
 
 class GetUserProfileUseCase(private val repository: WorkRepository) {
     suspend operator fun invoke(): Result<UserProfile> {
-        return repository.getUserProfile().map { profile ->
+        return repository.getUserInfo().map { profile ->
             val sortedBookings = profile.bookings.sortedBy { it.date }
             profile.copy(bookings = sortedBookings)
         }
