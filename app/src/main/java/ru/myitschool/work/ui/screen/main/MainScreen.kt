@@ -48,6 +48,7 @@ import ru.myitschool.work.domain.model.UserProfile
 import ru.myitschool.work.ui.nav.AuthScreenDestination
 import ru.myitschool.work.ui.nav.BookScreenDestination
 import ru.myitschool.work.ui.screen.ViewModelFactory
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -181,6 +182,8 @@ fun MainContent(profile: UserProfile) {
     }
 }
 
+val mainDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+
 @Composable
 fun BookingItem(booking: Booking, index: Int) {
     Column(
@@ -190,7 +193,7 @@ fun BookingItem(booking: Booking, index: Int) {
             .testTag(TestIds.Main.getIdItemByPosition(index))
     ) {
         Text(
-            text = booking.date,
+            text = booking.date.format(mainDateFormatter),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.testTag(TestIds.Main.ITEM_DATE)
         )

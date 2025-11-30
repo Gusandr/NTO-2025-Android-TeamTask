@@ -1,6 +1,8 @@
 package ru.myitschool.work.domain.model
 
+import java.time.LocalDate
+
 data class BookingSlots(
-    val dates: List<String>,
-    val placesByDate: Map<String, List<Place>>
+    val dates: List<LocalDate>,
+    val placesByDate: Map<LocalDate, List<Place>>
 )

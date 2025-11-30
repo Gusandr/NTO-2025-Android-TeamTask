@@ -46,6 +46,8 @@ import androidx.navigation.NavController
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.domain.model.Place
 import ru.myitschool.work.ui.screen.ViewModelFactory
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,7 +93,7 @@ fun BookingScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            when (val currentState = state) {
+            when(val currentState = state) {
                 BookingState.Loading -> {
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
@@ -129,7 +131,7 @@ fun BookingScreen(
 @Composable
 fun BookingContent(
     state: BookingState.Content,
-    onDateSelected: (String) -> Unit,
+    onDateSelected: (LocalDate) -> Unit,
     onPlaceSelected: (Int) -> Unit,
     onBookClicked: () -> Unit
 ) {
@@ -190,8 +192,9 @@ fun BookingContent(
     }
 }
 
+val tabFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM")
 @Composable
-fun DateItem(date: String, isSelected: Boolean, onClick: () -> Unit, index: Int) {
+fun DateItem(date: LocalDate, isSelected: Boolean, onClick: () -> Unit, index: Int) {
     val backgroundColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
     val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
 
@@ -204,7 +207,7 @@ fun DateItem(date: String, isSelected: Boolean, onClick: () -> Unit, index: Int)
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Text(
-            text = date,
+            text = date.format(tabFormatter),
             modifier = Modifier.testTag(TestIds.Book.ITEM_DATE)
         )
     }

@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 import ru.myitschool.work.domain.repo.WorkRepository
 import ru.myitschool.work.domain.usecase.BookPlaceUseCase
 import ru.myitschool.work.domain.usecase.GetBookingSlotsUseCase
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 class BookingViewModel(
     private val getBookingSlotsUseCase: GetBookingSlotsUseCase,
@@ -63,7 +65,7 @@ class BookingViewModel(
         }
     }
 
-    private fun selectDate(date: String) {
+    private fun selectDate(date: LocalDate) {
         _uiState.update { state ->
             if (state is BookingState.Content) {
                 state.copy(
@@ -93,14 +95,15 @@ class BookingViewModel(
         val state = _uiState.value as? BookingState.Content ?: return
         val placeId = state.selectedPlaceId ?: return
 
+        val apiDateString = state.selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
+
         viewModelScope.launch {
-            bookPlaceUseCase(state.selectedDate, placeId)
+            bookPlaceUseCase(apiDateString, placeId)
                 .onSuccess {
                     _events.send(BookingEvent.SuccessBooking)
                 }
                 .onFailure { error ->
                     _events.send(BookingEvent.ShowError(error.message ?: "Ошибка бронирования"))
-                    loadData()
                 }
         }
     }

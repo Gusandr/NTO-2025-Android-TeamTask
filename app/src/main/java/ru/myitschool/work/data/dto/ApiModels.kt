@@ -19,7 +19,7 @@ data class BookingDto(
 @Serializable
 data class PlaceDto(
     @SerialName("id") val id: Int,
-    @SerialName("place") val placeId: String
+    @SerialName("place") val placeName: String
 )
 
 @Serializable

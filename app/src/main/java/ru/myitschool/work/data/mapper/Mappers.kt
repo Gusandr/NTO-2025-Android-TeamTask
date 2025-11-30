@@ -7,12 +7,16 @@ import ru.myitschool.work.domain.model.Booking
 import ru.myitschool.work.domain.model.BookingSlots
 import ru.myitschool.work.domain.model.Place
 import ru.myitschool.work.domain.model.UserProfile
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private val backendFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
 fun UserInfoResponse.toDomain(): UserProfile {
-    val domainBookings = this.bookings.map { (date, dto) ->
+    val domainBookings = this.bookings.map { (dateString, dto) ->
         Booking(
             id = dto.id,
-            date = date,
+            date = LocalDate.parse(dateString, backendFormatter),
             place = dto.place
         )
     }
@@ -26,17 +30,20 @@ fun UserInfoResponse.toDomain(): UserProfile {
 fun PlaceDto.toDomain(): Place {
     return Place(
         id = this.id,
-        name = this.placeId,
+        name = this.placeName,
         isAvailable = true
     )
 }
 
 fun BookingSlotsDto.toDomain(): BookingSlots {
-    val placesDomain = this.mapValues { (_, dtos) ->
-        dtos.map { it.toDomain() }
+    val placesDomain = this.entries.associate { (dateString, dtos) ->
+        val parsedDate = LocalDate.parse(dateString, backendFormatter)
+        val domainPlaces = dtos.map { it.toDomain() }
+        parsedDate to domainPlaces
     }
+
     return BookingSlots(
-        dates = this.keys.toList(),
+        dates = placesDomain.keys.sorted(),
         placesByDate = placesDomain
     )
 }
