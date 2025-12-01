@@ -20,6 +20,7 @@ import ru.myitschool.work.data.dto.BookRequest
 import ru.myitschool.work.data.dto.BookingSlotsDto
 import ru.myitschool.work.data.dto.UserInfoResponse
 import ru.myitschool.work.domain.exception.AuthorizationException
+import ru.myitschool.work.domain.exception.InvalidCodeException
 import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.exception.ServerException
 
@@ -50,13 +51,16 @@ object NetworkDataSource {
         }
     }
 
-    suspend fun checkAuth(code: String): Result<Boolean> = runCatching {
+    suspend fun checkAuth(code: String): Result<Unit> = runCatching {
         val response = client.get {
             url.appendPathSegments(API_PREFIX, code, Constants.AUTH_URL)
         }
-        response.status == HttpStatusCode.OK
+        when (response.status) {
+            HttpStatusCode.OK -> Unit
+            HttpStatusCode.Unauthorized, HttpStatusCode.NotFound -> throw InvalidCodeException()
+            else -> throw ServerException(response.status.value, "Auth check failed")
+        }
     }
-
     suspend fun getUserInfo(code: String): Result<UserInfoResponse> = runCatching {
         client.get {
             url.appendPathSegments(API_PREFIX, code, Constants.INFO_URL)
