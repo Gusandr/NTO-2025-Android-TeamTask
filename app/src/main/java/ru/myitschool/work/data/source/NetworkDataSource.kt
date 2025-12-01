@@ -8,6 +8,7 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.appendPathSegments
@@ -23,18 +24,24 @@ import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.exception.ServerException
 
 object NetworkDataSource {
+    private val jsonConfig = Json {
+        isLenient = true
+        ignoreUnknownKeys = true
+    }
+    private const val BASE_URL = Constants.HOST
+
     private val client by lazy {
         HttpClient(CIO) {
             install(ContentNegotiation) {
-                json(Json { isLenient = true; ignoreUnknownKeys = true })
+                json(jsonConfig)
             }
             defaultRequest {
-                url(Constants.HOST)
+                url(BASE_URL)
             }
         }
     }
 
-    private suspend inline fun <reified T> io.ktor.client.statement.HttpResponse.bodyOrException(): T {
+    private suspend inline fun <reified T> HttpResponse.bodyOrException(): T {
         return when (status) {
             HttpStatusCode.OK, HttpStatusCode.Created -> body<T>()
             HttpStatusCode.Unauthorized -> throw AuthorizationException()

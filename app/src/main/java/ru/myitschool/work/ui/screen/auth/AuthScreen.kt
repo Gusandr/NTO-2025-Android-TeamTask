@@ -2,7 +2,6 @@ package ru.myitschool.work.ui.screen.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
+import ru.myitschool.work.ui.nav.AuthScreenDestination
 import ru.myitschool.work.ui.nav.MainScreenDestination
 import ru.myitschool.work.ui.screen.ViewModelFactory
 
@@ -39,7 +39,7 @@ fun AuthScreen(
     LaunchedEffect(Unit) {
         viewModel.actionFlow.collect {
             navController.navigate(MainScreenDestination) {
-                popUpTo(0)
+                popUpTo(AuthScreenDestination) { inclusive = true }
             }
         }
     }
@@ -47,9 +47,9 @@ fun AuthScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(all = 24.dp),
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically) // Убрали лишние Spacer
     ) {
         Text(
             text = stringResource(R.string.auth_title),
@@ -57,14 +57,10 @@ fun AuthScreen(
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.size(24.dp))
-
         when (val currentState = state) {
             is AuthState.Data -> Content(viewModel, currentState)
             is AuthState.Loading -> {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(64.dp)
-                )
+                CircularProgressIndicator(modifier = Modifier.size(64.dp))
             }
         }
     }
@@ -75,46 +71,45 @@ private fun Content(
     viewModel: AuthViewModel,
     state: AuthState.Data
 ) {
-    state.error?.let { error ->
-        val errorMessage = when(error) {
-            AuthError.InvalidFormat -> stringResource(R.string.error_invalid_format)
-            AuthError.Network -> stringResource(R.string.error_no_internet)
-            AuthError.Unknown -> stringResource(R.string.error_unknown)
-            is AuthError.Server -> stringResource(R.string.error_server, error.code)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        state.error?.let { error ->
+            val errorMessage = when (error) {
+                AuthError.InvalidFormat -> stringResource(R.string.error_invalid_format)
+                AuthError.Network -> stringResource(R.string.error_no_internet)
+                AuthError.Unknown -> stringResource(R.string.error_unknown)
+                is AuthError.Server -> stringResource(R.string.error_server, error.code)
+            }
+
+            Text(
+                text = errorMessage,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag(TestIds.Auth.ERROR)
+            )
         }
 
-        Text(
-            text = errorMessage,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.testTag(TestIds.Auth.ERROR)
+        TextField(
+            modifier = Modifier
+                .testTag(TestIds.Auth.CODE_INPUT)
+                .fillMaxWidth(),
+            value = state.code,
+            onValueChange = { viewModel.onIntent(AuthIntent.InputCode(it)) },
+            label = { Text(stringResource(R.string.auth_label)) },
+            isError = state.error != null,
+            singleLine = true
         )
-        Spacer(modifier = Modifier.size(8.dp))
-    }
 
-    TextField(
-        modifier = Modifier
-            .testTag(TestIds.Auth.CODE_INPUT)
-            .fillMaxWidth(),
-        value = state.code,
-        onValueChange = { newCode ->
-            viewModel.onIntent(AuthIntent.InputCode(newCode))
-        },
-        label = { Text(stringResource(R.string.auth_label)) },
-        isError = state.error != null,
-        singleLine = true
-    )
-
-    Spacer(modifier = Modifier.size(16.dp))
-
-    Button(
-        modifier = Modifier
-            .testTag(TestIds.Auth.SIGN_BUTTON)
-            .fillMaxWidth(),
-        onClick = {
-            viewModel.onIntent(AuthIntent.Submit)
-        },
-        enabled = state.isInputValid
-    ) {
-        Text(stringResource(R.string.auth_sign_in))
+        Button(
+            modifier = Modifier
+                .testTag(TestIds.Auth.SIGN_BUTTON)
+                .fillMaxWidth(),
+            onClick = { viewModel.onIntent(AuthIntent.Submit) },
+            enabled = state.isInputValid
+        ) {
+            Text(stringResource(R.string.auth_sign_in))
+        }
     }
 }

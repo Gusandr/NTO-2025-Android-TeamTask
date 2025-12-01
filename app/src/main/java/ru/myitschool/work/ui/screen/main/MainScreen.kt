@@ -188,7 +188,10 @@ fun MainContent(profile: UserProfileUi) {
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            itemsIndexed(profile.bookings) { index, booking ->
+            itemsIndexed(
+                items = profile.bookings,
+                key = { _, item -> item.date }
+            ) { index, booking ->
                 BookingItem(booking, index)
             }
         }

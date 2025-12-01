@@ -10,10 +10,8 @@ sealed interface BookingState {
         val dateMapping: Map<String, LocalDate>,
         val places: Map<String, List<Place>>,
         val selectedDate: String,
-        val selectedPlaceId: Int? = null
-    ) : BookingState {
-        val currentPlaces: List<Place>
-            get() = places[selectedDate] ?: emptyList()
-    }
+        val selectedPlaceId: Int? = null,
+        val currentPlaces: List<Place> = emptyList()
+    ) : BookingState
     data class Error(val error: BookingError): BookingState
 }

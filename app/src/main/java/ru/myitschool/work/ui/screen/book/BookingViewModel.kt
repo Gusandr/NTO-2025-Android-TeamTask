@@ -24,8 +24,6 @@ class BookingViewModel(
     private val _events = Channel<BookingEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
-    private val tabFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM")
-
     init {
         loadData()
     }
@@ -43,47 +41,39 @@ class BookingViewModel(
     private fun loadData() {
         viewModelScope.launch {
             _uiState.value = BookingState.Loading
-
             repository.getBookingSlots()
-                .onSuccess { slots ->
-                    _uiState.value = mapToState(slots)
-                }
-                .onFailure { error ->
-                    _uiState.value = BookingState.Error(mapError(error))
-                }
+                .onSuccess { slots -> _uiState.value = mapToState(slots) }
+                .onFailure { error -> _uiState.value = BookingState.Error(mapError(error)) }
         }
     }
 
     private fun selectDate(date: String) {
         _uiState.update { state ->
-            (state as? BookingState.Content)?.copy(
-                selectedDate = date,
-                selectedPlaceId = null
-            ) ?: state
+            if (state is BookingState.Content) {
+                state.copy(
+                    selectedDate = date,
+                    selectedPlaceId = null,
+                    currentPlaces = state.places[date] ?: emptyList()
+                )
+            } else state
         }
     }
 
     private fun selectPlace(placeId: Int) {
         _uiState.update { state ->
-            (state as? BookingState.Content)?.copy(
-                selectedPlaceId = placeId
-            ) ?: state
+            (state as? BookingState.Content)?.copy(selectedPlaceId = placeId) ?: state
         }
     }
 
     private fun bookCurrentSelection() {
         val state = _uiState.value as? BookingState.Content ?: return
         val placeId = state.selectedPlaceId ?: return
-        val realDate = state.dateMapping.getValue(state.selectedDate)
+        val realDate = state.dateMapping[state.selectedDate] ?: return
 
         viewModelScope.launch {
             repository.bookPlace(realDate, placeId)
-                .onSuccess {
-                    _events.send(BookingEvent.SuccessBooking)
-                }
-                .onFailure { error ->
-                    _events.send(BookingEvent.ShowError(mapError(error)))
-                }
+                .onSuccess { _events.send(BookingEvent.SuccessBooking) }
+                .onFailure { error -> _events.send(BookingEvent.ShowError(mapError(error))) }
         }
     }
 
@@ -97,26 +87,29 @@ class BookingViewModel(
 
     private fun mapToState(slots: BookingSlots): BookingState {
         val sortedDates = slots.placesByDate.keys.sorted()
+        if (sortedDates.isEmpty()) return BookingState.Error(BookingError.NoDates)
 
-        if (sortedDates.isEmpty()) {
-            return BookingState.Error(BookingError.NoDates)
-        }
-
-        val dateMapping = sortedDates.associateBy { it.format(tabFormatter) }
+        val dateMapping = sortedDates.associateBy { it.format(TAB_FORMATTER) }
         val formattedDates = dateMapping.keys.toList()
-        val placesMap = slots.placesByDate.mapKeys { (date, _) ->
-            date.format(tabFormatter)
-        }
+        val placesMap = slots.placesByDate.mapKeys { (date, _) -> date.format(TAB_FORMATTER) }
+
+        val firstDate = formattedDates.first()
 
         return BookingState.Content(
             dates = formattedDates,
             dateMapping = dateMapping,
             places = placesMap,
-            selectedDate = formattedDates.first(),
-            selectedPlaceId = null
+            selectedDate = firstDate,
+            selectedPlaceId = null,
+            currentPlaces = placesMap[firstDate] ?: emptyList()
         )
     }
+
     private fun sendEvent(event: BookingEvent) {
         viewModelScope.launch { _events.send(event) }
+    }
+
+    private companion object {
+        val TAB_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM")
     }
 }

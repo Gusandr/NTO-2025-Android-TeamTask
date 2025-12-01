@@ -149,12 +149,13 @@ fun BookingContent(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            itemsIndexed(state.dates) { index, date ->
+            itemsIndexed(
+                items = state.dates,
+                key = { _, date -> date }
+            ) { index, date ->
                 DateItem(
                     date = date,
                     isSelected = date == state.selectedDate,
@@ -177,12 +178,13 @@ fun BookingContent(
             }
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                itemsIndexed(state.currentPlaces) { index, place ->
+                itemsIndexed(
+                    items = state.currentPlaces,
+                    key = { _, place -> place.id }
+                ) { index, place ->
                     PlaceItem(
                         place = place,
                         isSelected = place.id == state.selectedPlaceId,
