@@ -28,7 +28,6 @@ object NetworkDataSource {
         isLenient = true
         ignoreUnknownKeys = true
     }
-    private const val BASE_URL = Constants.HOST
 
     private val client by lazy {
         HttpClient(CIO) {
@@ -36,7 +35,7 @@ object NetworkDataSource {
                 json(jsonConfig)
             }
             defaultRequest {
-                url(BASE_URL)
+                url(Constants.HOST)
             }
         }
     }
@@ -52,26 +51,27 @@ object NetworkDataSource {
 
     suspend fun checkAuth(code: String): Result<Boolean> = runCatching {
         val response = client.get {
-            url.appendPathSegments("api", code, "auth")
+            // trimStart('/') убирает слеш из "/auth", превращая в "auth"
+            url.appendPathSegments("api", code, Constants.AUTH_URL.trimStart('/'))
         }
         response.status == HttpStatusCode.OK
     }
 
     suspend fun getUserInfo(code: String): Result<UserInfoResponse> = runCatching {
         client.get {
-            url.appendPathSegments("api", code, "info")
+            url.appendPathSegments("api", code, Constants.INFO_URL.trimStart('/'))
         }.bodyOrException()
     }
 
     suspend fun getAvailablePlaces(code: String): Result<BookingSlotsDto> = runCatching {
         client.get {
-            url.appendPathSegments("api", code, "booking")
+            url.appendPathSegments("api", code, Constants.BOOKING_URL.trimStart('/'))
         }.bodyOrException()
     }
 
     suspend fun bookPlace(code: String, date: String, placeId: Int): Result<Unit> = runCatching {
         client.post {
-            url.appendPathSegments("api", code, "book")
+            url.appendPathSegments("api", code, Constants.BOOK_URL.trimStart('/'))
             contentType(ContentType.Application.Json)
             setBody(BookRequest(date, placeId))
         }.bodyOrException()
