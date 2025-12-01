@@ -28,14 +28,15 @@ object NetworkDataSource {
         isLenient = true
         ignoreUnknownKeys = true
     }
-
+    private const val BASE_URL = Constants.HOST
+    private const val API_PREFIX = "api"
     private val client by lazy {
         HttpClient(CIO) {
             install(ContentNegotiation) {
                 json(jsonConfig)
             }
             defaultRequest {
-                url(Constants.HOST)
+                url(BASE_URL)
             }
         }
     }
@@ -51,27 +52,26 @@ object NetworkDataSource {
 
     suspend fun checkAuth(code: String): Result<Boolean> = runCatching {
         val response = client.get {
-            // trimStart('/') убирает слеш из "/auth", превращая в "auth"
-            url.appendPathSegments("api", code, Constants.AUTH_URL.trimStart('/'))
+            url.appendPathSegments(API_PREFIX, code, Constants.AUTH_URL.trimStart('/'))
         }
         response.status == HttpStatusCode.OK
     }
 
     suspend fun getUserInfo(code: String): Result<UserInfoResponse> = runCatching {
         client.get {
-            url.appendPathSegments("api", code, Constants.INFO_URL.trimStart('/'))
+            url.appendPathSegments(API_PREFIX, code, Constants.INFO_URL.trimStart('/'))
         }.bodyOrException()
     }
 
     suspend fun getAvailablePlaces(code: String): Result<BookingSlotsDto> = runCatching {
         client.get {
-            url.appendPathSegments("api", code, Constants.BOOKING_URL.trimStart('/'))
+            url.appendPathSegments(API_PREFIX, code, Constants.BOOKING_URL.trimStart('/'))
         }.bodyOrException()
     }
 
     suspend fun bookPlace(code: String, date: String, placeId: Int): Result<Unit> = runCatching {
         client.post {
-            url.appendPathSegments("api", code, Constants.BOOK_URL.trimStart('/'))
+            url.appendPathSegments(API_PREFIX, code, Constants.BOOK_URL.trimStart('/'))
             contentType(ContentType.Application.Json)
             setBody(BookRequest(date, placeId))
         }.bodyOrException()
