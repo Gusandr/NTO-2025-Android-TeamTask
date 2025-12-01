@@ -52,26 +52,26 @@ object NetworkDataSource {
 
     suspend fun checkAuth(code: String): Result<Boolean> = runCatching {
         val response = client.get {
-            url.appendPathSegments(API_PREFIX, code, Constants.AUTH_URL.trimStart('/'))
+            url.appendPathSegments(API_PREFIX, code, Constants.AUTH_URL)
         }
         response.status == HttpStatusCode.OK
     }
 
     suspend fun getUserInfo(code: String): Result<UserInfoResponse> = runCatching {
         client.get {
-            url.appendPathSegments(API_PREFIX, code, Constants.INFO_URL.trimStart('/'))
+            url.appendPathSegments(API_PREFIX, code, Constants.INFO_URL)
         }.bodyOrException()
     }
 
     suspend fun getAvailablePlaces(code: String): Result<BookingSlotsDto> = runCatching {
         client.get {
-            url.appendPathSegments(API_PREFIX, code, Constants.BOOKING_URL.trimStart('/'))
+            url.appendPathSegments(API_PREFIX, code, Constants.BOOKING_URL)
         }.bodyOrException()
     }
 
     suspend fun bookPlace(code: String, date: String, placeId: Int): Result<Unit> = runCatching {
         client.post {
-            url.appendPathSegments(API_PREFIX, code, Constants.BOOK_URL.trimStart('/'))
+            url.appendPathSegments(API_PREFIX, code, Constants.BOOK_URL)
             contentType(ContentType.Application.Json)
             setBody(BookRequest(date, placeId))
         }.bodyOrException()
