@@ -6,6 +6,8 @@ import ru.myitschool.work.data.repo.WorkRepositoryImpl
 import ru.myitschool.work.data.store.UserStore
 import ru.myitschool.work.domain.repo.AuthRepository
 import ru.myitschool.work.domain.repo.WorkRepository
+import ru.myitschool.work.domain.usecase.BookPlaceUseCase
+import ru.myitschool.work.domain.usecase.GetBookingSlotsUseCase
 import ru.myitschool.work.domain.usecase.GetUserProfileUseCase
 import ru.myitschool.work.domain.usecase.IsValidCodeUseCase
 import ru.myitschool.work.domain.usecase.LoginUseCase
@@ -44,5 +46,13 @@ class AppContainer(context: Context) {
 
     val logoutUseCase: LogoutUseCase by lazy {
         LogoutUseCase(authRepository)
+    }
+
+    val getBookingSlotsUseCase: GetBookingSlotsUseCase by lazy {
+        GetBookingSlotsUseCase(workRepository)
+    }
+
+    val bookPlaceUseCase: BookPlaceUseCase by lazy {
+        BookPlaceUseCase(workRepository)
     }
 }

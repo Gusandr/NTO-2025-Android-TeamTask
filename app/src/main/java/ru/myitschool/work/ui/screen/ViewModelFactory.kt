@@ -31,7 +31,8 @@ object ViewModelFactory {
                 }
                 modelClass.isAssignableFrom(BookingViewModel::class.java) -> {
                     BookingViewModel(
-                        repository = container.workRepository
+                        getBookingSlotsUseCase = container.getBookingSlotsUseCase,
+                        bookPlaceUseCase = container.bookPlaceUseCase
                     ) as T
                 }
                 else -> throw IllegalArgumentException("Unkown ViewModel: ${modelClass.name}")

@@ -101,7 +101,7 @@ fun BookingScreen(
 
                 is BookingState.Error -> {
                     ErrorContent(
-                        messageId = currentState.error.toUiTextId(), // Передаем ID ресурса
+                        messageId = currentState.error.toUiTextId(),
                         onRefresh = { viewModel.onIntent(BookingIntent.Refresh) }
                     )
                 }
