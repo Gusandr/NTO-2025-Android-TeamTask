@@ -5,6 +5,7 @@ import java.time.LocalDate
 
 sealed interface BookingState {
     data object Loading : BookingState
+    data object Empty : BookingState
     data class Content(
         val dates: List<String>,
         val dateMapping: Map<String, LocalDate>,

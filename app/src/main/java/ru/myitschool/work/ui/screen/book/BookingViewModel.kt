@@ -62,7 +62,7 @@ class BookingViewModel(
 
     private fun mapSlotsToState(slots: BookingSlots): BookingState {
         if (slots.placesByDate.isEmpty()) {
-            return BookingState.Error(BookingError.NoDates)
+            return BookingState.Empty
         }
 
         val dateMapping = mutableMapOf<String, LocalDate>()

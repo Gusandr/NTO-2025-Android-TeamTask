@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.domain.model.Place
 import ru.myitschool.work.ui.screen.ViewModelFactory
@@ -106,6 +105,18 @@ fun BookingScreen(
                     )
                 }
 
+                is BookingState.Empty -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Всё забронировано",
+                            modifier = Modifier.testTag(TestIds.Book.EMPTY)
+                        )
+                    }
+                }
+
                 is BookingState.Content -> {
                     BookingContent(
                         state = currentState,
@@ -149,7 +160,9 @@ fun BookingContent(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         LazyRow(
-            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             itemsIndexed(
@@ -167,44 +180,36 @@ fun BookingContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (state.currentPlaces.isEmpty()) {
-            Box(modifier = Modifier
-                .fillMaxSize()
-                .weight(1f), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "Всё забронировано",
-                    modifier = Modifier.testTag(TestIds.Book.EMPTY)
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            itemsIndexed(
+                items = state.currentPlaces,
+                key = { _, place -> place.id }
+            ) { index, place ->
+                PlaceItem(
+                    place = place,
+                    isSelected = place.id == state.selectedPlaceId,
+                    onClick = { onPlaceSelected(place.id) },
+                    index = index
                 )
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                itemsIndexed(
-                    items = state.currentPlaces,
-                    key = { _, place -> place.id }
-                ) { index, place ->
-                    PlaceItem(
-                        place = place,
-                        isSelected = place.id == state.selectedPlaceId,
-                        onClick = { onPlaceSelected(place.id) },
-                        index = index
-                    )
-                }
-            }
         }
+    }
 
-        Button(
-            onClick = onBookClicked,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-                .testTag(TestIds.Book.BOOK_BUTTON),
-            enabled = state.selectedPlaceId != null
-        ) {
-            Text("Забронировать")
-        }
+    Button(
+        onClick = onBookClicked,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+            .testTag(TestIds.Book.BOOK_BUTTON),
+        enabled = state.selectedPlaceId != null
+    ) {
+        Text("Забронировать")
     }
 }
 
