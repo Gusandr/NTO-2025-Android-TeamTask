@@ -51,6 +51,7 @@ import coil3.compose.AsyncImage
 import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.ui.screen.ViewModelFactory
+
 @Composable
 fun MainRoute(
     viewModel: MainViewModel = viewModel(factory = ViewModelFactory.Factory),
@@ -98,13 +99,15 @@ fun MainScreen(
                 actions = {
                     IconButton(
                         onClick = { onIntent(MainIntent.Refresh) },
-                        modifier = Modifier.testTag(TestIds.Main.REFRESH_BUTTON)
+                        modifier = Modifier.testTag(TestIds.Main.REFRESH_BUTTON),
+                        enabled = !state.isLoading
                     ) {
                         Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Refresh Data")
                     }
                     IconButton(
                         onClick = { onIntent(MainIntent.Logout) },
-                        modifier = Modifier.testTag(TestIds.Main.LOGOUT_BUTTON)
+                        modifier = Modifier.testTag(TestIds.Main.LOGOUT_BUTTON),
+                        enabled = !state.isLoading
                     ) {
                         Icon(painterResource(R.drawable.ic_logout), contentDescription = "Logout")
                     }
@@ -112,10 +115,11 @@ fun MainScreen(
             )
         },
         floatingActionButton = {
-            if (state is MainState.Content) {
+            if (state.profile != null) {
                 FloatingActionButton(
                     onClick = onNavigateToBook,
-                    modifier = Modifier.testTag(TestIds.Main.ADD_BUTTON)
+                    modifier = Modifier.testTag(TestIds.Main.ADD_BUTTON),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Icon(painterResource(R.drawable.ic_add), contentDescription = "Add Booking")
                 }
@@ -128,13 +132,17 @@ fun MainScreen(
                 .padding(paddingValues),
             contentAlignment = Alignment.Center
         ) {
-            when (state) {
-                is MainState.Loading -> CircularProgressIndicator()
-                is MainState.Error -> ErrorView(
-                    message = state.message,
+            if (state.profile != null) {
+                MainContent(state.profile)
+            } else if (state.error != null) {
+                ErrorView(
+                    message = state.error,
                     onRetry = { onIntent(MainIntent.Refresh) }
                 )
-                is MainState.Content -> MainContent(state.profile)
+            }
+
+            if (state.isLoading) {
+                CircularProgressIndicator()
             }
         }
     }

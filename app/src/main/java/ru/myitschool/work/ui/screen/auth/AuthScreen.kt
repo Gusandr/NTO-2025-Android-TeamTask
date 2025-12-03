@@ -40,7 +40,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.ui.screen.ViewModelFactory
-import ru.myitschool.work.ui.theme.WorkTheme
 
 @Composable
 fun AuthRoute(
@@ -95,10 +94,11 @@ fun AuthScreen(
                     modifier = Modifier.padding(bottom = 32.dp)
                 )
 
-                when (state) {
-                    is AuthState.Data -> AuthForm(state, onIntent, focusManager::clearFocus)
-                    is AuthState.Loading -> CircularProgressIndicator(modifier = Modifier.size(64.dp))
-                }
+                AuthForm(state, onIntent, focusManager::clearFocus)
+            }
+
+            if (state.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.size(64.dp))
             }
         }
     }
@@ -106,7 +106,7 @@ fun AuthScreen(
 
 @Composable
 private fun AuthForm(
-    state: AuthState.Data,
+    state: AuthState,
     onIntent: (AuthIntent) -> Unit,
     onClearFocus: () -> Unit
 ) {
@@ -128,6 +128,7 @@ private fun AuthForm(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag(TestIds.Auth.ERROR)
             )
+        } else {
         }
 
         OutlinedTextField(
@@ -139,6 +140,7 @@ private fun AuthForm(
             label = { Text(stringResource(R.string.auth_label)) },
             isError = state.error != null,
             singleLine = true,
+            enabled = !state.isLoading,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Ascii,
                 imeAction = ImeAction.Done
@@ -146,7 +148,7 @@ private fun AuthForm(
             keyboardActions = KeyboardActions(
                 onDone = {
                     onClearFocus()
-                    if (state.isInputValid) onIntent(AuthIntent.Submit)
+                    if (state.isInputValid && !state.isLoading) onIntent(AuthIntent.Submit)
                 }
             )
         )
@@ -160,7 +162,7 @@ private fun AuthForm(
                 onClearFocus()
                 onIntent(AuthIntent.Submit)
             },
-            enabled = state.isInputValid
+            enabled = state.isInputValid && !state.isLoading // Блокируем кнопку
         ) {
             Text(stringResource(R.string.auth_sign_in))
         }

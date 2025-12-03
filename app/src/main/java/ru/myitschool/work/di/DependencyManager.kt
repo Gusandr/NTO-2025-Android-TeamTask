@@ -1,6 +1,13 @@
 package ru.myitschool.work.di
 
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 import ru.myitschool.work.App
+import ru.myitschool.work.core.Constants
 import ru.myitschool.work.data.repo.AuthRepositoryImpl
 import ru.myitschool.work.data.repo.WorkRepositoryImpl
 import ru.myitschool.work.data.source.NetworkDataSourceImpl
@@ -8,7 +15,26 @@ import ru.myitschool.work.data.store.UserStore
 import ru.myitschool.work.domain.usecase.*
 
 object DependencyManager {
-    private val networkDataSourceImpl by lazy { NetworkDataSourceImpl() }
+
+    private val jsonConfig = Json {
+        isLenient = true
+        ignoreUnknownKeys = true
+    }
+
+    private val httpClient by lazy {
+        HttpClient(CIO) {
+            install(ContentNegotiation) {
+                json(jsonConfig)
+            }
+            defaultRequest {
+                url(Constants.HOST)
+            }
+        }
+    }
+
+    private val networkDataSourceImpl by lazy {
+        NetworkDataSourceImpl(httpClient)
+    }
 
     private val userStore by lazy {
         UserStore(App.context)

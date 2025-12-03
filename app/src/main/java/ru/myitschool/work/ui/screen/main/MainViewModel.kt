@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.myitschool.work.domain.exception.AuthorizationException
 import ru.myitschool.work.domain.exception.NoInternetException
@@ -21,7 +22,7 @@ class MainViewModel(
     private val logoutUseCase: LogoutUseCase,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<MainState>(MainState.Loading)
+    private val _uiState = MutableStateFlow(MainState(isLoading = true))
     val uiState: StateFlow<MainState> = _uiState.asStateFlow()
 
     private val _actionFlow = Channel<MainAction>(Channel.BUFFERED)
@@ -40,12 +41,15 @@ class MainViewModel(
         }
     }
 
-    fun fetchInfo() {
+    private fun fetchInfo() {
         viewModelScope.launch {
-            _uiState.value = MainState.Loading
+            _uiState.update { it.copy(isLoading = true, error = null) }
+
             getUserProfileUseCase()
                 .onSuccess { profile ->
-                    _uiState.value = MainState.Content(profile.toUiModel())
+                    _uiState.update {
+                        it.copy(isLoading = false, profile = profile.toUiModel())
+                    }
                 }
                 .onFailure { error ->
                     handleError(error)
@@ -53,7 +57,7 @@ class MainViewModel(
         }
     }
 
-    fun logout() {
+    private fun logout() {
         viewModelScope.launch {
             logoutUseCase()
             _actionFlow.send(MainAction.NavigateToAuth)
@@ -61,16 +65,15 @@ class MainViewModel(
     }
 
     private fun handleError(error: Throwable) {
-        when (error) {
-            is AuthorizationException -> {
-                logout()
-            }
-            is NoInternetException -> {
-                _uiState.value = MainState.Error("Отсутствует подключение к интернету")
-            }
-            else -> {
-                _uiState.value = MainState.Error(error.message ?: "Не удалось загрузить данные")
-            }
+        val errorMessage = when (error) {
+            is NoInternetException -> "Отсутствует подключение к интернету"
+            else -> error.message ?: "Не удалось загрузить данные"
+        }
+
+        if (error is AuthorizationException) {
+            logout()
+        } else {
+            _uiState.update { it.copy(isLoading = false, error = errorMessage) }
         }
     }
 

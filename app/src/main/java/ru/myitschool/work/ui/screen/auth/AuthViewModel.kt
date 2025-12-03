@@ -22,7 +22,7 @@ class AuthViewModel(
     private val observeAuthStatusUseCase: ObserveAuthStatusUseCase,
     private val isValidCodeUseCase: IsValidCodeUseCase
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow<AuthState>(AuthState.Data())
+    private val _uiState = MutableStateFlow(AuthState())
     val uiState: StateFlow<AuthState> = _uiState.asStateFlow()
 
     private val _actionFlow = Channel<Unit>(Channel.BUFFERED)
@@ -51,29 +51,14 @@ class AuthViewModel(
 
     private fun onCodeChanged(newCode: String) {
         val isValid = isValidCodeUseCase(newCode)
-
-        _uiState.update { currState ->
-            if (currState is AuthState.Data) {
-                currState.copy(
-                    code = newCode,
-                    error = null,
-                    isInputValid = isValid
-                )
-            } else {
-                AuthState.Data(
-                    code = newCode,
-                    isInputValid = isValid
-                )
-            }
-        }
+        _uiState.update { it.copy(code = newCode, error = null, isInputValid = isValid) }
     }
 
     private fun login() {
-        val currState = _uiState.value as? AuthState.Data ?: return
-        val code = currState.code
+        val code = _uiState.value.code
 
         viewModelScope.launch {
-            _uiState.update { AuthState.Loading }
+            _uiState.update { it.copy(isLoading = true, error = null) }
 
             loginUseCase(code)
                 .onFailure { error ->
@@ -84,9 +69,10 @@ class AuthViewModel(
                         is ServerException -> AuthError.Server(error.code)
                         else -> AuthError.Unknown
                     }
-                    _uiState.update {
-                        AuthState.Data(code = code, error = errorType, isInputValid = true)
-                    }
+                    _uiState.update { it.copy(isLoading = false, error = errorType) }
+                }
+                .onSuccess {
+                    _uiState.update { it.copy(isLoading = false) }
                 }
         }
     }

@@ -2,9 +2,6 @@ package ru.myitschool.work.data.source
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.cio.CIO
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -13,9 +10,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.Json
 import ru.myitschool.work.core.Constants
 import ru.myitschool.work.data.dto.BookRequest
 import ru.myitschool.work.data.dto.BookingSlotsDto
@@ -24,24 +19,10 @@ import ru.myitschool.work.domain.exception.AuthorizationException
 import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.exception.ServerException
 
-class NetworkDataSourceImpl : NetworkDataSource {
-    private val jsonConfig = Json {
-        isLenient = true
-        ignoreUnknownKeys = true
-    }
+class NetworkDataSourceImpl(private val client: HttpClient) : NetworkDataSource {
 
     companion object {
-        private const val BASE_URL = Constants.HOST
         private const val API_PREFIX = "api"
-    }
-
-    private val client = HttpClient(CIO) {
-        install(ContentNegotiation) {
-            json(jsonConfig)
-        }
-        defaultRequest {
-            url(BASE_URL)
-        }
     }
 
     private suspend inline fun <reified T> HttpResponse.bodyOrException(): T {

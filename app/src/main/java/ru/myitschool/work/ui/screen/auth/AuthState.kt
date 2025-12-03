@@ -1,10 +1,8 @@
 package ru.myitschool.work.ui.screen.auth
 
-sealed interface AuthState {
-    object Loading : AuthState
-    data class Data(
-        val code: String = "",
-        val error: AuthError? = null,
-        val isInputValid: Boolean = false
-    ) : AuthState
-}
+data class AuthState(
+    val code: String = "",
+    val isLoading: Boolean = false,
+    val error: AuthError? = null,
+    val isInputValid: Boolean = false
+)
