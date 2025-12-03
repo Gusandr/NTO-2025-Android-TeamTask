@@ -50,6 +50,7 @@ import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.domain.model.Place
 import ru.myitschool.work.ui.screen.ViewModelFactory
+
 @Composable
 fun BookingRoute(
     viewModel: BookingViewModel = viewModel(factory = ViewModelFactory.Factory),
@@ -111,36 +112,35 @@ fun BookingScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            when (state) {
-                BookingState.Loading -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                }
-                is BookingState.Error -> {
-                    ErrorContent(
-                        messageId = state.error.toUiTextId(),
-                        onRefresh = { onIntent(BookingIntent.Refresh) }
+            if (state.error != null && state.dates.isEmpty()) {
+                ErrorContent(
+                    messageId = state.error.toUiTextId(),
+                    onRefresh = { onIntent(BookingIntent.Refresh) }
+                )
+            }
+            else if (state.dates.isEmpty() && !state.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.book_empty),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.testTag(TestIds.Book.EMPTY)
                     )
                 }
-                is BookingState.Empty -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.book_empty),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.testTag(TestIds.Book.EMPTY)
-                        )
-                    }
-                }
-                is BookingState.Content -> {
-                    BookingContent(
-                        state = state,
-                        onDateSelected = { onIntent(BookingIntent.SelectDate(it)) },
-                        onPlaceSelected = { onIntent(BookingIntent.SelectPlace(it)) },
-                        onBookClicked = { onIntent(BookingIntent.Book) }
-                    )
-                }
+            }
+            else if (state.dates.isNotEmpty()) {
+                BookingContent(
+                    state = state,
+                    onDateSelected = { onIntent(BookingIntent.SelectDate(it)) },
+                    onPlaceSelected = { onIntent(BookingIntent.SelectPlace(it)) },
+                    onBookClicked = { onIntent(BookingIntent.Book) }
+                )
+            }
+
+            if (state.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             }
         }
     }
@@ -170,7 +170,7 @@ private fun ErrorContent(@StringRes messageId: Int, onRefresh: () -> Unit) {
 
 @Composable
 fun BookingContent(
-    state: BookingState.Content,
+    state: BookingState,
     onDateSelected: (String) -> Unit,
     onPlaceSelected: (Int) -> Unit,
     onBookClicked: () -> Unit
@@ -241,7 +241,7 @@ fun BookingContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(TestIds.Book.BOOK_BUTTON),
-            enabled = state.selectedPlaceId != null
+            enabled = state.selectedPlaceId != null && !state.isLoading
         ) {
             Text(stringResource(R.string.book_confirm))
         }

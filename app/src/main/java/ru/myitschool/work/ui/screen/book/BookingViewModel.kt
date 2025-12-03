@@ -13,17 +13,16 @@ import ru.myitschool.work.R
 import ru.myitschool.work.domain.exception.NoInternetException
 import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.model.BookingSlots
-import ru.myitschool.work.domain.model.Place
 import ru.myitschool.work.domain.usecase.BookPlaceUseCase
 import ru.myitschool.work.domain.usecase.GetBookingSlotsUseCase
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+
 class BookingViewModel(
     private val getBookingSlotsUseCase: GetBookingSlotsUseCase,
     private val bookPlaceUseCase: BookPlaceUseCase
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<BookingState>(BookingState.Loading)
+    private val _uiState = MutableStateFlow(BookingState(isLoading = true))
     val uiState: StateFlow<BookingState> = _uiState.asStateFlow()
 
     private val _events = Channel<BookingEvent>(Channel.BUFFERED)
@@ -47,27 +46,28 @@ class BookingViewModel(
 
     private fun loadData() {
         viewModelScope.launch {
-            _uiState.update { BookingState.Loading }
+            _uiState.update { it.copy(isLoading = true, error = null) }
 
             getBookingSlotsUseCase()
                 .onSuccess { slots ->
                     val newState = mapSlotsToState(slots)
-                    _uiState.update { newState }
+                    _uiState.value = newState
                 }
                 .onFailure { error ->
-                    _uiState.update { BookingState.Error(mapError(error)) }
+                    _uiState.update { it.copy(isLoading = false, error = mapError(error)) }
                 }
         }
     }
 
     private fun mapSlotsToState(slots: BookingSlots): BookingState {
-        if (slots.placesByDate.isEmpty()) return BookingState.Empty
+        if (slots.placesByDate.isEmpty()) return BookingState(isLoading = false)
 
         val dates = slots.placesByDate.keys.map { it.format(dateFormatter) }
         val placesMap = slots.placesByDate.mapKeys { it.key.format(dateFormatter) }
         val firstDate = dates.first()
 
-        return BookingState.Content(
+        return BookingState(
+            isLoading = false,
             dates = dates,
             dateMapping = slots.placesByDate.entries.associate {
                 it.key.format(dateFormatter) to it.key
@@ -80,31 +80,39 @@ class BookingViewModel(
 
     private fun selectDate(date: String) {
         _uiState.update { state ->
-            if (state is BookingState.Content) {
-                state.copy(
-                    selectedDate = date,
-                    selectedPlaceId = null,
-                    currentPlaces = state.places[date] ?: emptyList()
-                )
-            } else state
+            state.copy(
+                selectedDate = date,
+                selectedPlaceId = null,
+                currentPlaces = state.places[date] ?: emptyList()
+            )
         }
     }
 
     private fun selectPlace(placeId: Int) {
         _uiState.update { state ->
-            (state as? BookingState.Content)?.copy(selectedPlaceId = placeId) ?: state
+            state.copy(selectedPlaceId = placeId)
         }
     }
 
     private fun bookCurrentSelection() {
-        val state = _uiState.value as? BookingState.Content ?: return
+        val state = _uiState.value
         val placeId = state.selectedPlaceId ?: return
-        val realDate = state.dateMapping[state.selectedDate] ?: return
+        val dateString = state.selectedDate ?: return
+        val realDate = state.dateMapping[dateString] ?: return
 
         viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) } // Блокируем UI
+
             bookPlaceUseCase(realDate, placeId)
-                .onSuccess { _events.send(BookingEvent.SuccessBooking) }
-                .onFailure { error -> _events.send(BookingEvent.ShowError(mapError(error))) }
+                .onSuccess {
+                    _uiState.update { it.copy(isLoading = false) }
+                    _events.send(BookingEvent.SuccessBooking)
+                }
+                .onFailure { error ->
+                    val mapErr = mapError(error)
+                    _uiState.update { it.copy(isLoading = false) }
+                    _events.send(BookingEvent.ShowError(mapErr))
+                }
         }
     }
 

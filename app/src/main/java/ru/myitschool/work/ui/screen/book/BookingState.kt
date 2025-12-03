@@ -3,16 +3,13 @@ package ru.myitschool.work.ui.screen.book
 import ru.myitschool.work.domain.model.Place
 import java.time.LocalDate
 
-sealed interface BookingState {
-    data object Loading : BookingState
-    data object Empty : BookingState
-    data class Content(
-        val dates: List<String>,
-        val dateMapping: Map<String, LocalDate>,
-        val places: Map<String, List<Place>>,
-        val selectedDate: String,
-        val selectedPlaceId: Int? = null,
-        val currentPlaces: List<Place> = emptyList()
-    ) : BookingState
-    data class Error(val error: BookingError): BookingState
-}
+data class BookingState(
+    val isLoading: Boolean = false,
+    val dates: List<String> = emptyList(),
+    val dateMapping: Map<String, LocalDate> = emptyMap(),
+    val places: Map<String, List<Place>> = emptyMap(),
+    val selectedDate: String? = null,
+    val selectedPlaceId: Int? = null,
+    val currentPlaces: List<Place> = emptyList(),
+    val error: BookingError? = null
+)

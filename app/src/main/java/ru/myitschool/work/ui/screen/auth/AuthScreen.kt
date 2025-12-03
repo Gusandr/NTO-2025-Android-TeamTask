@@ -3,7 +3,6 @@ package ru.myitschool.work.ui.screen.auth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -116,23 +116,6 @@ private fun AuthForm(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()
     ) {
-        if (state.error != null) {
-            val errorMessage = when (state.error) {
-                AuthError.InvalidFormat -> stringResource(R.string.error_invalid_format)
-                AuthError.Network -> stringResource(R.string.error_no_internet)
-                AuthError.Unknown -> stringResource(R.string.error_unknown)
-                is AuthError.Server -> stringResource(R.string.error_server, state.error.code)
-            }
-            Text(
-                text = errorMessage,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag(TestIds.Auth.ERROR)
-            )
-        } else {
-            Spacer(modifier = Modifier.testTag(TestIds.Auth.ERROR))
-        }
-
         OutlinedTextField(
             modifier = Modifier
                 .testTag(TestIds.Auth.CODE_INPUT)
@@ -153,6 +136,24 @@ private fun AuthForm(
                     if (state.isInputValid && !state.isLoading) onIntent(AuthIntent.Submit)
                 }
             )
+        )
+
+        val errorText = if (state.error != null) {
+            when (state.error) {
+                AuthError.InvalidFormat -> stringResource(R.string.error_invalid_format)
+                AuthError.Network -> stringResource(R.string.error_no_internet)
+                AuthError.Unknown -> stringResource(R.string.error_unknown)
+                is AuthError.Server -> stringResource(R.string.error_server, state.error.code)
+            }
+        } else ""
+
+        Text(
+            text = errorText,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier
+                .testTag(TestIds.Auth.ERROR)
+                .alpha(if (state.error != null) 1f else 0f)
         )
 
         Button(
