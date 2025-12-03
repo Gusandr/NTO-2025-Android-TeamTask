@@ -3,13 +3,16 @@ package ru.myitschool.work.ui.screen.main
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues // Added Import
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -19,6 +22,8 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -36,26 +41,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
-import ru.myitschool.work.ui.nav.AuthScreenDestination
-import ru.myitschool.work.ui.nav.BookScreenDestination
 import ru.myitschool.work.ui.screen.ViewModelFactory
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(
+fun MainRoute(
     viewModel: MainViewModel = viewModel(factory = ViewModelFactory.Factory),
-    navController: NavController
+    onNavigateToAuth: () -> Unit,
+    onNavigateToBook: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -71,28 +75,39 @@ fun MainScreen(
     LaunchedEffect(Unit) {
         viewModel.actionFlow.collect { action ->
             when (action) {
-                MainAction.NavigateToAuth -> {
-                    navController.navigate(AuthScreenDestination) {
-                        popUpTo(0)
-                    }
-                }
+                MainAction.NavigateToAuth -> onNavigateToAuth()
             }
         }
     }
 
+    MainScreen(
+        state = state,
+        onIntent = viewModel::onIntent,
+        onNavigateToBook = onNavigateToBook
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen(
+    state: MainState,
+    onIntent: (MainIntent) -> Unit,
+    onNavigateToBook: () -> Unit
+) {
     Scaffold(
+        contentWindowInsets = WindowInsets.systemBars,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(
-                        onClick = { viewModel.onIntent(MainIntent.Refresh) },
+                        onClick = { onIntent(MainIntent.Refresh) },
                         modifier = Modifier.testTag(TestIds.Main.REFRESH_BUTTON)
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh Data")
                     }
                     IconButton(
-                        onClick = { viewModel.onIntent(MainIntent.Logout) },
+                        onClick = { onIntent(MainIntent.Logout) },
                         modifier = Modifier.testTag(TestIds.Main.LOGOUT_BUTTON)
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Logout")
@@ -103,7 +118,7 @@ fun MainScreen(
         floatingActionButton = {
             if (state is MainState.Content) {
                 FloatingActionButton(
-                    onClick = { navController.navigate(BookScreenDestination) },
+                    onClick = onNavigateToBook,
                     modifier = Modifier.testTag(TestIds.Main.ADD_BUTTON)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add Booking")
@@ -114,54 +129,52 @@ fun MainScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues),
+            contentAlignment = Alignment.Center
         ) {
-            when (val currentState = state) {
-                is MainState.Loading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
-                is MainState.Error -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = currentState.message,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.testTag(TestIds.Main.ERROR)
-                        )
-                        Button(
-                            onClick = { viewModel.onIntent(MainIntent.Refresh) },
-                            modifier = Modifier.testTag(TestIds.Main.REFRESH_BUTTON)
-                        ) {
-                            Text("Повторить")
-                        }
-                    }
-                }
-                is MainState.Content -> {
-                    MainContent(currentState.profile)
-                }
+            when (state) {
+                is MainState.Loading -> CircularProgressIndicator()
+                is MainState.Error -> ErrorView(
+                    message = state.message,
+                    onRetry = { onIntent(MainIntent.Refresh) }
+                )
+                is MainState.Content -> MainContent(state.profile)
             }
         }
     }
 }
 
 @Composable
+private fun ErrorView(message: String, onRetry: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = message,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag(TestIds.Main.ERROR)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(
+            onClick = onRetry,
+            modifier = Modifier.testTag(TestIds.Main.REFRESH_BUTTON)
+        ) {
+            Text("Повторить")
+        }
+    }
+}
+
+@Composable
 fun MainContent(profile: UserProfileUi) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
             AsyncImage(
                 model = profile.photoUrl,
-                contentDescription = null,
+                contentDescription = "Avatar of ${profile.name}",
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
@@ -171,23 +184,27 @@ fun MainContent(profile: UserProfileUi) {
             Text(
                 text = profile.name,
                 style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.testTag(TestIds.Main.PROFILE_NAME)
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+
         Text(
-            text = "Ваши бронирования:",
-            style = MaterialTheme.typography.titleMedium
+            text = "Ваши бронирования",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp)
         )
         Spacer(modifier = Modifier.height(8.dp))
 
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize()
         ) {
             itemsIndexed(
-                items = profile.bookings,
-                key = { _, item -> item.date }
+                items = profile.bookings
             ) { index, booking ->
                 BookingItem(booking, index)
             }
@@ -197,21 +214,28 @@ fun MainContent(profile: UserProfileUi) {
 
 @Composable
 fun BookingItem(booking: BookingUi, index: Int) {
-    Column(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
-            .testTag(TestIds.Main.getIdItemByPosition(index))
+            .testTag(TestIds.Main.getIdItemByPosition(index)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Text(
-            text = booking.date,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.testTag(TestIds.Main.ITEM_DATE)
-        )
-        Text(
-            text = booking.place,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.testTag(TestIds.Main.ITEM_PLACE)
-        )
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Text(
+                text = booking.date,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag(TestIds.Main.ITEM_DATE)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = booking.place,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.testTag(TestIds.Main.ITEM_PLACE)
+            )
+        }
     }
 }

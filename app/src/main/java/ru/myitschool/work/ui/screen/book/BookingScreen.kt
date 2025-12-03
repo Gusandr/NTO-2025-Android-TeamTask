@@ -1,85 +1,105 @@
 package ru.myitschool.work.ui.screen.book
 
-import android.widget.Toast
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues // Added Import
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.domain.model.Place
 import ru.myitschool.work.ui.screen.ViewModelFactory
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BookingScreen(
+fun BookingRoute(
     viewModel: BookingViewModel = viewModel(factory = ViewModelFactory.Factory),
-    navController: NavController
+    onBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                BookingEvent.NavigationBack -> navController.popBackStack()
-                BookingEvent.SuccessBooking -> {
-                    Toast.makeText(context, "Успешно забронировано!", Toast.LENGTH_SHORT).show()
-                    navController.popBackStack()
-                }
-
+                BookingEvent.NavigationBack -> onBack()
+                BookingEvent.SuccessBooking -> onBack()
                 is BookingEvent.ShowError -> {
-                    val messageId = event.error.toUiTextId()
-                    Toast.makeText(context, messageId, Toast.LENGTH_LONG).show()
+                    val message = context.getString(event.error.toUiTextId())
+                    scope.launch {
+                        snackbarHostState.showSnackbar(message)
+                    }
                 }
             }
         }
     }
 
+    BookingScreen(
+        state = state,
+        snackbarHostState = snackbarHostState,
+        onIntent = viewModel::onIntent
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BookingScreen(
+    state: BookingState,
+    snackbarHostState: SnackbarHostState,
+    onIntent: (BookingIntent) -> Unit
+) {
     Scaffold(
+        contentWindowInsets = WindowInsets.systemBars,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Бронирование") },
                 navigationIcon = {
                     IconButton(
-                        onClick = { viewModel.onIntent(BookingIntent.Back) },
+                        onClick = { onIntent(BookingIntent.Back) },
                         modifier = Modifier.testTag(TestIds.Book.BACK_BUTTON)
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -93,18 +113,16 @@ fun BookingScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            when (val currentState = state) {
+            when (state) {
                 BookingState.Loading -> {
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
-
                 is BookingState.Error -> {
                     ErrorContent(
-                        messageId = currentState.error.toUiTextId(),
-                        onRefresh = { viewModel.onIntent(BookingIntent.Refresh) }
+                        messageId = state.error.toUiTextId(),
+                        onRefresh = { onIntent(BookingIntent.Refresh) }
                     )
                 }
-
                 is BookingState.Empty -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -112,17 +130,17 @@ fun BookingScreen(
                     ) {
                         Text(
                             text = "Всё забронировано",
+                            style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.testTag(TestIds.Book.EMPTY)
                         )
                     }
                 }
-
                 is BookingState.Content -> {
                     BookingContent(
-                        state = currentState,
-                        onDateSelected = { viewModel.onIntent(BookingIntent.SelectDate(it)) },
-                        onPlaceSelected = { viewModel.onIntent(BookingIntent.SelectPlace(it)) },
-                        onBookClicked = { viewModel.onIntent(BookingIntent.Book) }
+                        state = state,
+                        onDateSelected = { onIntent(BookingIntent.SelectDate(it)) },
+                        onPlaceSelected = { onIntent(BookingIntent.SelectPlace(it)) },
+                        onBookClicked = { onIntent(BookingIntent.Book) }
                     )
                 }
             }
@@ -142,6 +160,7 @@ private fun ErrorContent(@StringRes messageId: Int, onRefresh: () -> Unit) {
             modifier = Modifier.testTag(TestIds.Book.ERROR),
             color = MaterialTheme.colorScheme.error
         )
+        Spacer(modifier = Modifier.height(16.dp))
         Button(
             onClick = onRefresh,
             modifier = Modifier.testTag(TestIds.Book.REFRESH_BUTTON)
@@ -159,37 +178,49 @@ fun BookingContent(
     onBookClicked: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = "Выберите дату",
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
         LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             itemsIndexed(
-                items = state.dates,
-                key = { _, date -> date }
+                items = state.dates
             ) { index, date ->
-                DateItem(
-                    date = date,
-                    isSelected = date == state.selectedDate,
+                FilterChip(
+                    modifier = Modifier.testTag(TestIds.Book.getIdDateItemByPosition(index)),
+                    selected = date == state.selectedDate,
                     onClick = { onDateSelected(date) },
-                    index = index
+                    label = {
+                        Text(
+                            text = date,
+                            modifier = Modifier.testTag(TestIds.Book.ITEM_DATE)
+                        )
+                    }
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        Text(
+            text = "Выберите место",
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
 
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 80.dp)
         ) {
             itemsIndexed(
-                items = state.currentPlaces,
-                key = { _, place -> place.id }
+                items = state.currentPlaces
             ) { index, place ->
                 PlaceItem(
                     place = place,
@@ -201,37 +232,21 @@ fun BookingContent(
         }
     }
 
-    Button(
-        onClick = onBookClicked,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .testTag(TestIds.Book.BOOK_BUTTON),
-        enabled = state.selectedPlaceId != null
-    ) {
-        Text("Забронировать")
-    }
-}
-
-@Composable
-fun DateItem(date: String, isSelected: Boolean, onClick: () -> Unit, index: Int) {
-    val backgroundColor =
-        if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-    val borderColor =
-        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-
     Box(
         modifier = Modifier
-            .testTag(TestIds.Book.getIdDateItemByPosition(index))
-            .clickable(onClick = onClick)
-            .border(1.dp, borderColor, RoundedCornerShape(8.dp))
-            .background(backgroundColor, RoundedCornerShape(8.dp))
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .fillMaxSize()
+            .padding(16.dp),
+        contentAlignment = Alignment.BottomCenter
     ) {
-        Text(
-            text = date,
-            modifier = Modifier.testTag(TestIds.Book.ITEM_DATE)
-        )
+        Button(
+            onClick = onBookClicked,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(TestIds.Book.BOOK_BUTTON),
+            enabled = state.selectedPlaceId != null
+        ) {
+            Text("Забронировать")
+        }
     }
 }
 
@@ -243,13 +258,15 @@ fun PlaceItem(place: Place, isSelected: Boolean, onClick: () -> Unit, index: Int
             .fillMaxWidth()
             .selectable(
                 selected = isSelected,
-                onClick = onClick
+                onClick = onClick,
+                role = Role.RadioButton
             )
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = place.name,
+            style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier
                 .weight(1f)
                 .testTag(TestIds.Book.ITEM_PLACE_TEXT)

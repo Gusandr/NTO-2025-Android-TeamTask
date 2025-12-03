@@ -1,6 +1,5 @@
 package ru.myitschool.work.ui.screen.auth
 
-import androidx.activity.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.Channel
@@ -10,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.myitschool.work.domain.exception.AuthorizationException
 import ru.myitschool.work.domain.exception.InvalidCodeException
 import ru.myitschool.work.domain.exception.NoInternetException
 import ru.myitschool.work.domain.exception.ServerException
@@ -79,6 +79,7 @@ class AuthViewModel(
                 .onFailure { error ->
                     val errorType = when(error) {
                         is InvalidCodeException -> AuthError.InvalidFormat
+                        is AuthorizationException -> AuthError.Unknown
                         is NoInternetException -> AuthError.Network
                         is ServerException -> AuthError.Server(error.code)
                         else -> AuthError.Unknown

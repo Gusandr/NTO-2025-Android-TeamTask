@@ -70,7 +70,7 @@ object NetworkDataSource {
         }
         when (response.status) {
             HttpStatusCode.OK -> Unit
-            HttpStatusCode.Unauthorized, HttpStatusCode.NotFound -> throw InvalidCodeException()
+            HttpStatusCode.Unauthorized, HttpStatusCode.NotFound -> throw AuthorizationException()
             else -> throw ServerException(response.status.value, "Auth check failed")
         }
     }

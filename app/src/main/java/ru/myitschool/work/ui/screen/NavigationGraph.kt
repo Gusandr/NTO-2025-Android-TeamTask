@@ -11,9 +11,9 @@ import androidx.navigation.compose.rememberNavController
 import ru.myitschool.work.ui.nav.AuthScreenDestination
 import ru.myitschool.work.ui.nav.BookScreenDestination
 import ru.myitschool.work.ui.nav.MainScreenDestination
-import ru.myitschool.work.ui.screen.auth.AuthScreen
-import ru.myitschool.work.ui.screen.book.BookingScreen
-import ru.myitschool.work.ui.screen.main.MainScreen
+import ru.myitschool.work.ui.screen.auth.AuthRoute
+import ru.myitschool.work.ui.screen.book.BookingRoute
+import ru.myitschool.work.ui.screen.main.MainRoute
 
 @Composable
 fun AppNavHost(
@@ -28,13 +28,32 @@ fun AppNavHost(
         startDestination = AuthScreenDestination,
     ) {
         composable<AuthScreenDestination> {
-            AuthScreen(navController = navController)
+            AuthRoute(
+                onNavigateToMain = {
+                    navController.navigate(MainScreenDestination) {
+                        popUpTo(AuthScreenDestination) { inclusive = true }
+                    }
+                }
+            )
         }
         composable<MainScreenDestination> {
-            MainScreen(navController = navController)
+            MainRoute(
+                onNavigateToAuth = {
+                    navController.navigate(AuthScreenDestination) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onNavigateToBook = {
+                    navController.navigate(BookScreenDestination)
+                }
+            )
         }
         composable<BookScreenDestination> {
-            BookingScreen(navController = navController)
+            BookingRoute(
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
         }
     }
 }
