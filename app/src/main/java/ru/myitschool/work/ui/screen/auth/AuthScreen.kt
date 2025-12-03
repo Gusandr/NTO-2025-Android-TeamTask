@@ -3,6 +3,7 @@ package ru.myitschool.work.ui.screen.auth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -129,6 +130,7 @@ private fun AuthForm(
                 modifier = Modifier.testTag(TestIds.Auth.ERROR)
             )
         } else {
+            Spacer(modifier = Modifier.testTag(TestIds.Auth.ERROR))
         }
 
         OutlinedTextField(
@@ -162,7 +164,7 @@ private fun AuthForm(
                 onClearFocus()
                 onIntent(AuthIntent.Submit)
             },
-            enabled = state.isInputValid && !state.isLoading // Блокируем кнопку
+            enabled = state.isInputValid && !state.isLoading
         ) {
             Text(stringResource(R.string.auth_sign_in))
         }
