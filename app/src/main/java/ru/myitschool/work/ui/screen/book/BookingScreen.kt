@@ -117,8 +117,7 @@ fun BookingScreen(
                     messageId = state.error.toUiTextId(),
                     onRefresh = { onIntent(BookingIntent.Refresh) }
                 )
-            }
-            else if (state.dates.isEmpty() && !state.isLoading) {
+            } else if (state.dates.isEmpty() && !state.isLoading) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -129,8 +128,7 @@ fun BookingScreen(
                         modifier = Modifier.testTag(TestIds.Book.EMPTY)
                     )
                 }
-            }
-            else if (state.dates.isNotEmpty()) {
+            } else if (state.dates.isNotEmpty()) {
                 BookingContent(
                     state = state,
                     onDateSelected = { onIntent(BookingIntent.SelectDate(it)) },

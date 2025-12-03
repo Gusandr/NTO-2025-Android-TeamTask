@@ -29,7 +29,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -138,23 +137,27 @@ private fun AuthForm(
             )
         )
 
-        val errorText = if (state.error != null) {
-            when (state.error) {
-                AuthError.InvalidFormat -> stringResource(R.string.error_invalid_format)
-                AuthError.Network -> stringResource(R.string.error_no_internet)
-                AuthError.Unknown -> stringResource(R.string.error_unknown)
-                is AuthError.Server -> stringResource(R.string.error_server, state.error.code)
-            }
-        } else ""
-
-        Text(
-            text = errorText,
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodyMedium,
+        Box(
             modifier = Modifier
-                .testTag(TestIds.Auth.ERROR)
-                .alpha(if (state.error != null) 1f else 0f)
-        )
+                .fillMaxWidth()
+                .testTag(TestIds.Auth.ERROR),
+            contentAlignment = Alignment.Center
+        ) {
+            if (state.error != null) {
+                val errorMessage = when (state.error) {
+                    AuthError.InvalidFormat -> stringResource(R.string.error_invalid_format)
+                    AuthError.Network -> stringResource(R.string.error_no_internet)
+                    AuthError.Unknown -> stringResource(R.string.error_unknown)
+                    is AuthError.Server -> stringResource(R.string.error_server, state.error.code)
+                }
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
 
         Button(
             modifier = Modifier

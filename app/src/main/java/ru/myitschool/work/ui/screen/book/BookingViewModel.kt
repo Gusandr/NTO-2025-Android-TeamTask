@@ -101,7 +101,7 @@ class BookingViewModel(
         val realDate = state.dateMapping[dateString] ?: return
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) } // Блокируем UI
+            _uiState.update { it.copy(isLoading = true) }
 
             bookPlaceUseCase(realDate, placeId)
                 .onSuccess {
