@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter
 private val backendFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
 fun UserInfoResponse.toDomain(): UserProfile {
-    val domainBookings = this.bookings.map { (dateString, dto) ->
+    val domainBookings = bookings.map { (dateString, dto) ->
         Booking(
             id = dto.id,
             date = LocalDate.parse(dateString, backendFormatter),
@@ -21,22 +21,22 @@ fun UserInfoResponse.toDomain(): UserProfile {
         )
     }
     return UserProfile(
-        name = this.name,
-        photoUrl = this.photoUrl,
+        name = name,
+        photoUrl = photoUrl,
         bookings = domainBookings
     )
 }
 
 fun PlaceDto.toDomain(): Place {
     return Place(
-        id = this.id,
-        name = this.placeName,
+        id = id,
+        name = placeName,
         isAvailable = true
     )
 }
 
 fun BookingSlotsDto.toDomain(): BookingSlots {
-    val placesDomain = this.entries.associate { (dateString, dtos) ->
+    val placesDomain = entries.associate { (dateString, dtos) ->
         val parsedDate = LocalDate.parse(dateString, backendFormatter)
         val domainPlaces = dtos.map { it.toDomain() }
         parsedDate to domainPlaces
@@ -46,5 +46,5 @@ fun BookingSlotsDto.toDomain(): BookingSlots {
 }
 
 fun LocalDate.toApiDate(): String {
-    return this.format(backendFormatter)
+    return format(backendFormatter)
 }

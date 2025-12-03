@@ -61,29 +61,19 @@ class BookingViewModel(
     }
 
     private fun mapSlotsToState(slots: BookingSlots): BookingState {
-        if (slots.placesByDate.isEmpty()) {
-            return BookingState.Empty
-        }
+        if (slots.placesByDate.isEmpty()) return BookingState.Empty
 
-        val dateMapping = mutableMapOf<String, LocalDate>()
-        val placesMap = mutableMapOf<String, List<Place>>()
-        val formattedDates = mutableListOf<String>()
-
-        slots.placesByDate.forEach { (date, places) ->
-            val dateStr = date.format(dateFormatter)
-            formattedDates.add(dateStr)
-            dateMapping[dateStr] = date
-            placesMap[dateStr] = places
-        }
-
-        val firstDate = formattedDates.first()
+        val dates = slots.placesByDate.keys.map { it.format(dateFormatter) }
+        val placesMap = slots.placesByDate.mapKeys { it.key.format(dateFormatter) }
+        val firstDate = dates.first()
 
         return BookingState.Content(
-            dates = formattedDates,
-            dateMapping = dateMapping,
+            dates = dates,
+            dateMapping = slots.placesByDate.entries.associate {
+                it.key.format(dateFormatter) to it.key
+            },
             places = placesMap,
             selectedDate = firstDate,
-            selectedPlaceId = null,
             currentPlaces = placesMap[firstDate] ?: emptyList()
         )
     }

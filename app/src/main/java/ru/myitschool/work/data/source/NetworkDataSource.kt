@@ -14,6 +14,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import ru.myitschool.work.core.Constants
 import ru.myitschool.work.data.dto.BookRequest
@@ -29,8 +30,10 @@ object NetworkDataSource {
         isLenient = true
         ignoreUnknownKeys = true
     }
+
     private const val BASE_URL = Constants.HOST
     private const val API_PREFIX = "api"
+
     private val client by lazy {
         HttpClient(CIO) {
             install(ContentNegotiation) {
@@ -51,7 +54,17 @@ object NetworkDataSource {
         }
     }
 
-    suspend fun checkAuth(code: String): Result<Unit> = runCatching {
+    inline fun <T, R> T.runCatchingCancellable(block: T.() -> R): Result<R> {
+        return try {
+            Result.success(block())
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun checkAuth(code: String): Result<Unit> = runCatchingCancellable {
         val response = client.get {
             url.appendPathSegments(API_PREFIX, code, Constants.AUTH_URL)
         }
@@ -61,19 +74,20 @@ object NetworkDataSource {
             else -> throw ServerException(response.status.value, "Auth check failed")
         }
     }
-    suspend fun getUserInfo(code: String): Result<UserInfoResponse> = runCatching {
+
+    suspend fun getUserInfo(code: String): Result<UserInfoResponse> = runCatchingCancellable {
         client.get {
             url.appendPathSegments(API_PREFIX, code, Constants.INFO_URL)
         }.bodyOrException()
     }
 
-    suspend fun getAvailablePlaces(code: String): Result<BookingSlotsDto> = runCatching {
+    suspend fun getAvailablePlaces(code: String): Result<BookingSlotsDto> = runCatchingCancellable {
         client.get {
             url.appendPathSegments(API_PREFIX, code, Constants.BOOKING_URL)
         }.bodyOrException()
     }
 
-    suspend fun bookPlace(code: String, date: String, placeId: Int): Result<Unit> = runCatching {
+    suspend fun bookPlace(code: String, date: String, placeId: Int): Result<Unit> = runCatchingCancellable {
         client.post {
             url.appendPathSegments(API_PREFIX, code, Constants.BOOK_URL)
             contentType(ContentType.Application.Json)
