@@ -17,8 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -51,7 +50,6 @@ import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.domain.model.Place
 import ru.myitschool.work.ui.screen.ViewModelFactory
-
 @Composable
 fun BookingRoute(
     viewModel: BookingViewModel = viewModel(factory = ViewModelFactory.Factory),
@@ -96,13 +94,14 @@ fun BookingScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Бронирование") },
+                title = { Text(stringResource(R.string.book_title)) },
                 navigationIcon = {
                     IconButton(
                         onClick = { onIntent(BookingIntent.Back) },
                         modifier = Modifier.testTag(TestIds.Book.BACK_BUTTON)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        // Используем XML вектор
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
                     }
                 }
             )
@@ -129,7 +128,7 @@ fun BookingScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Всё забронировано",
+                            text = stringResource(R.string.book_empty),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.testTag(TestIds.Book.EMPTY)
                         )
@@ -165,7 +164,7 @@ private fun ErrorContent(@StringRes messageId: Int, onRefresh: () -> Unit) {
             onClick = onRefresh,
             modifier = Modifier.testTag(TestIds.Book.REFRESH_BUTTON)
         ) {
-            Text("Обновить")
+            Text(stringResource(R.string.book_refresh))
         }
     }
 }
@@ -179,7 +178,7 @@ fun BookingContent(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "Выберите дату",
+            text = stringResource(R.string.book_select_date),
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
@@ -208,7 +207,7 @@ fun BookingContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Выберите место",
+            text = stringResource(R.string.book_select_place),
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
@@ -245,7 +244,7 @@ fun BookingContent(
                 .testTag(TestIds.Book.BOOK_BUTTON),
             enabled = state.selectedPlaceId != null
         ) {
-            Text("Забронировать")
+            Text(stringResource(R.string.book_confirm))
         }
     }
 }

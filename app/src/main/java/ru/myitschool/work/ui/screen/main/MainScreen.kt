@@ -17,10 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -43,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,7 +51,6 @@ import coil3.compose.AsyncImage
 import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.ui.screen.ViewModelFactory
-
 @Composable
 fun MainRoute(
     viewModel: MainViewModel = viewModel(factory = ViewModelFactory.Factory),
@@ -66,7 +62,7 @@ fun MainRoute(
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.fetchInfo()
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.onIntent(MainIntent.Refresh)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -104,13 +100,14 @@ fun MainScreen(
                         onClick = { onIntent(MainIntent.Refresh) },
                         modifier = Modifier.testTag(TestIds.Main.REFRESH_BUTTON)
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh Data")
+                        // Используем painterResource и наши новые XML иконки
+                        Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Refresh Data")
                     }
                     IconButton(
                         onClick = { onIntent(MainIntent.Logout) },
                         modifier = Modifier.testTag(TestIds.Main.LOGOUT_BUTTON)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Logout")
+                        Icon(painterResource(R.drawable.ic_logout), contentDescription = "Logout")
                     }
                 }
             )
@@ -121,7 +118,7 @@ fun MainScreen(
                     onClick = onNavigateToBook,
                     modifier = Modifier.testTag(TestIds.Main.ADD_BUTTON)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Booking")
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = "Add Booking")
                 }
             }
         }
@@ -157,7 +154,7 @@ private fun ErrorView(message: String, onRetry: () -> Unit) {
             onClick = onRetry,
             modifier = Modifier.testTag(TestIds.Main.REFRESH_BUTTON)
         ) {
-            Text("Повторить")
+            Text(stringResource(R.string.main_retry))
         }
     }
 }
@@ -192,7 +189,7 @@ fun MainContent(profile: UserProfileUi) {
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Ваши бронирования",
+            text = stringResource(R.string.main_your_bookings),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 16.dp)
         )
@@ -201,7 +198,9 @@ fun MainContent(profile: UserProfileUi) {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .weight(1f)
         ) {
             itemsIndexed(
                 items = profile.bookings

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -39,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.myitschool.work.R
 import ru.myitschool.work.core.TestIds
 import ru.myitschool.work.ui.screen.ViewModelFactory
+import ru.myitschool.work.ui.theme.WorkTheme
 
 @Composable
 fun AuthRoute(
@@ -70,16 +72,18 @@ fun AuthScreen(
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars)
-            .imePadding()
+            .imePadding() // Adaptive: Keyboard awareness
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding),
+            contentAlignment = Alignment.Center
         ) {
+            // Adaptive: Limit width for tablets
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .widthIn(max = 480.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -112,6 +116,7 @@ private fun AuthForm(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()
     ) {
+        // Error is hidden by default, shown strictly on state.error
         if (state.error != null) {
             val errorMessage = when (state.error) {
                 AuthError.InvalidFormat -> stringResource(R.string.error_invalid_format)
@@ -137,7 +142,7 @@ private fun AuthForm(
             isError = state.error != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Ascii,
+                keyboardType = KeyboardType.Ascii, // Correct type for code
                 imeAction = ImeAction.Done
             ),
             keyboardActions = KeyboardActions(

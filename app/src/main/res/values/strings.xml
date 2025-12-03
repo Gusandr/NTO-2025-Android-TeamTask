@@ -10,4 +10,14 @@
     <string name="error_unknown">Неверный код или ошибка сервера</string>
     <string name="error_place_occupied">Это место уже занято</string>
     <string name="error_no_dates">Нет доступных дат</string>
+
+    <string name="main_retry">Повторить</string>
+    <string name="main_your_bookings">Ваши бронирования</string>
+
+    <string name="book_title">Бронирование</string>
+    <string name="book_empty">Всё забронировано</string>
+    <string name="book_refresh">Обновить</string>
+    <string name="book_select_date">Выберите дату</string>
+    <string name="book_select_place">Выберите место</string>
+    <string name="book_confirm">Забронировать</string>
 </resources>
