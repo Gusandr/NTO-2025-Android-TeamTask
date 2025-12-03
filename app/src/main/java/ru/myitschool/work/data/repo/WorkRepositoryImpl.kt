@@ -11,7 +11,8 @@ import ru.myitschool.work.domain.repo.WorkRepository
 import java.time.LocalDate
 
 class WorkRepositoryImpl(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val networkDataSource: NetworkDataSource
 ) : WorkRepository {
 
     private suspend fun <T> authorizedCall(
@@ -22,14 +23,14 @@ class WorkRepositoryImpl(
     }
 
     override suspend fun getUserInfo(): Result<UserProfile> = authorizedCall { code ->
-        NetworkDataSource.getUserInfo(code).map { it.toDomain() }
+        networkDataSource.getUserInfo(code).map { it.toDomain() }
     }
 
     override suspend fun getBookingSlots(): Result<BookingSlots> = authorizedCall { code ->
-        NetworkDataSource.getAvailablePlaces(code).map { it.toDomain() }
+        networkDataSource.getAvailablePlaces(code).map { it.toDomain() }
     }
 
     override suspend fun bookPlace(date: LocalDate, placeId: Int): Result<Unit> = authorizedCall { code ->
-        NetworkDataSource.bookPlace(code, date.toApiDate(), placeId)
+        networkDataSource.bookPlace(code, date.toApiDate(), placeId)
     }
 }

@@ -100,7 +100,6 @@ fun BookingScreen(
                         onClick = { onIntent(BookingIntent.Back) },
                         modifier = Modifier.testTag(TestIds.Book.BACK_BUTTON)
                     ) {
-                        // Используем XML вектор
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
                     }
                 }

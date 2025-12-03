@@ -1,13 +1,15 @@
 package ru.myitschool.work
 
 import android.app.Application
-import ru.myitschool.work.di.AppContainer
+import android.content.Context
 
 class App: Application() {
-    lateinit var container: AppContainer
-
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        context = this
+    }
+
+    companion object {
+        lateinit var context: Context
     }
 }

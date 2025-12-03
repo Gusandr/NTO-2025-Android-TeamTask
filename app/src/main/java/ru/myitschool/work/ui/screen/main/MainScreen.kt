@@ -100,7 +100,6 @@ fun MainScreen(
                         onClick = { onIntent(MainIntent.Refresh) },
                         modifier = Modifier.testTag(TestIds.Main.REFRESH_BUTTON)
                     ) {
-                        // Используем painterResource и наши новые XML иконки
                         Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Refresh Data")
                     }
                     IconButton(

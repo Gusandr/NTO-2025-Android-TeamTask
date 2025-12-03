@@ -72,7 +72,7 @@ fun AuthScreen(
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars)
-            .imePadding() // Adaptive: Keyboard awareness
+            .imePadding()
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -80,7 +80,6 @@ fun AuthScreen(
                 .padding(innerPadding),
             contentAlignment = Alignment.Center
         ) {
-            // Adaptive: Limit width for tablets
             Column(
                 modifier = Modifier
                     .widthIn(max = 480.dp)
@@ -116,7 +115,6 @@ private fun AuthForm(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()
     ) {
-        // Error is hidden by default, shown strictly on state.error
         if (state.error != null) {
             val errorMessage = when (state.error) {
                 AuthError.InvalidFormat -> stringResource(R.string.error_invalid_format)
@@ -142,7 +140,7 @@ private fun AuthForm(
             isError = state.error != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Ascii, // Correct type for code
+                keyboardType = KeyboardType.Ascii,
                 imeAction = ImeAction.Done
             ),
             keyboardActions = KeyboardActions(
