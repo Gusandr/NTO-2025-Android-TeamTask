@@ -2,6 +2,7 @@ package ru.myitschool.work.di
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.serialization.kotlinx.json.json
@@ -23,6 +24,11 @@ object DependencyManager {
 
     private val httpClient by lazy {
         HttpClient(CIO) {
+            install(HttpTimeout) {
+                requestTimeoutMillis = 3000
+                connectTimeoutMillis = 3000
+                socketTimeoutMillis = 3000
+            }
             install(ContentNegotiation) {
                 json(jsonConfig)
             }
