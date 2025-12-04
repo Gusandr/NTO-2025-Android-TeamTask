@@ -5,6 +5,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.request.url
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -50,6 +51,7 @@ class NetworkDataSourceImpl(private val client: HttpClient) : NetworkDataSource 
 
     override suspend fun checkAuth(code: String): Result<Unit> = runCatchingCancellable {
         val response = client.get {
+            url(Constants.HOST)
             url.appendPathSegments(API_PREFIX, code, Constants.AUTH_URL)
         }
         when (response.status) {
@@ -61,12 +63,14 @@ class NetworkDataSourceImpl(private val client: HttpClient) : NetworkDataSource 
 
     override suspend fun getUserInfo(code: String): Result<UserInfoResponse> = runCatchingCancellable {
         client.get {
+            url(Constants.HOST)
             url.appendPathSegments(API_PREFIX, code, Constants.INFO_URL)
         }.bodyOrException()
     }
 
     override suspend fun getAvailablePlaces(code: String): Result<BookingSlotsDto> = runCatchingCancellable {
         client.get {
+            url(Constants.HOST)
             url.appendPathSegments(API_PREFIX, code, Constants.BOOKING_URL)
         }.bodyOrException()
     }
@@ -74,6 +78,7 @@ class NetworkDataSourceImpl(private val client: HttpClient) : NetworkDataSource 
     override suspend fun bookPlace(code: String, date: String, placeId: Int): Result<Unit> =
         runCatchingCancellable {
             client.post {
+                url(Constants.HOST)
                 url.appendPathSegments(API_PREFIX, code, Constants.BOOK_URL)
                 contentType(ContentType.Application.Json)
                 setBody(BookRequest(date, placeId))
