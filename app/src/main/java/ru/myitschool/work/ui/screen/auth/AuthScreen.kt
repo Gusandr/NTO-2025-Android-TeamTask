@@ -132,7 +132,7 @@ private fun AuthForm(
             keyboardActions = KeyboardActions(
                 onDone = {
                     onClearFocus()
-                    if (state.isInputValid && !state.isLoading) onIntent(AuthIntent.Submit)
+                    if (!state.isLoading) onIntent(AuthIntent.Submit)
                 }
             )
         )
@@ -168,7 +168,7 @@ private fun AuthForm(
                 onClearFocus()
                 onIntent(AuthIntent.Submit)
             },
-            enabled = state.isInputValid && !state.isLoading
+            enabled = !state.isLoading
         ) {
             Text(stringResource(R.string.auth_sign_in))
         }
