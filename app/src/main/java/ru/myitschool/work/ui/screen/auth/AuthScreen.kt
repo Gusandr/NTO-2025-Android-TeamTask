@@ -132,7 +132,12 @@ private fun AuthForm(
             keyboardActions = KeyboardActions(
                 onDone = {
                     onClearFocus()
-                    if (!state.isLoading) onIntent(AuthIntent.Submit)
+                    // FIX: T-Bank Standards.
+                    // Разрешаем отправку по Enter, если поле не пустое.
+                    // Игнорируем строгую валидацию isInputValid, чтобы получить ошибку от Domain.
+                    if (state.code.isNotEmpty() && !state.isLoading) {
+                        onIntent(AuthIntent.Submit)
+                    }
                 }
             )
         )
@@ -168,7 +173,7 @@ private fun AuthForm(
                 onClearFocus()
                 onIntent(AuthIntent.Submit)
             },
-            enabled = !state.isLoading
+            enabled = state.code.isNotEmpty() && !state.isLoading
         ) {
             Text(stringResource(R.string.auth_sign_in))
         }
