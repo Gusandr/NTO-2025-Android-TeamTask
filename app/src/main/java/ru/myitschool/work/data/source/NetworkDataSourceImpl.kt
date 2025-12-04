@@ -16,8 +16,10 @@ import ru.myitschool.work.data.dto.BookRequest
 import ru.myitschool.work.data.dto.BookingSlotsDto
 import ru.myitschool.work.data.dto.UserInfoResponse
 import ru.myitschool.work.domain.exception.AuthorizationException
+import ru.myitschool.work.domain.exception.NoInternetException
 import ru.myitschool.work.domain.exception.PlaceOccupiedException
 import ru.myitschool.work.domain.exception.ServerException
+import java.io.IOException
 
 class NetworkDataSourceImpl(private val client: HttpClient) : NetworkDataSource {
 
@@ -39,6 +41,8 @@ class NetworkDataSourceImpl(private val client: HttpClient) : NetworkDataSource 
             Result.success(block())
         } catch (ce: CancellationException) {
             throw ce
+        } catch (e: IOException) {
+            Result.failure(NoInternetException(e))
         } catch (e: Throwable) {
             Result.failure(e)
         }

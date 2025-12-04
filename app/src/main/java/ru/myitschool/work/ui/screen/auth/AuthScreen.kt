@@ -141,8 +141,7 @@ private fun AuthForm(
 
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .testTag(TestIds.Auth.ERROR),
+                .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
             if (state.error != null) {
@@ -153,6 +152,7 @@ private fun AuthForm(
                     is AuthError.Server -> stringResource(R.string.error_server, state.error.code)
                 }
                 Text(
+                    modifier = Modifier.testTag(TestIds.Auth.ERROR),
                     text = errorMessage,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
